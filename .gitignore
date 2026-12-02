@@ -1,0 +1,48 @@
+# Visual Studio fucking garbage
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.vssscc
+*.vsix
+
+# Build shit
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Pp]ublish/
+
+# Compiled crap
+*.dll
+*.exe
+*.pdb
+*.exp
+*.ilk
+*.log
+*.tlog
+*.manifest
+*.cache
+*.tmp
+*.nupkg
+*.snupkg
+
+# NuGet garbage
+packages/
+.nuget/
+
+# IDE garbage
+.idea/
+*.iml
+
+# Windows shit
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs and temp
+*.log
+*.txt
+*.html
+*.xml
