@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BlackTeam.BLL/BlackTeam.BLL.csproj" Id="6454b44d-c200-4e49-96b8-71ad21b23525" />
+  <Project Path="BlackTeam.DAL/BlackTeam.DAL.csproj" Id="23c9e0d5-9fa4-4d5a-bb4e-8ca70a2e626e" />
+  <Project Path="BlackTeam.UI/BlackTeam.UI.csproj" Id="0e4e79f0-057a-4443-9ade-0d299fc926d1" />
+</Solution>
