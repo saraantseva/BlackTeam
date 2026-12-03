@@ -1,0 +1,24 @@
+﻿using BlackTeam.DAL.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BlackTeam.DAL.Persistence.Configurations;
+
+public sealed class GameRoundConfiguration : IEntityTypeConfiguration<GameRound>
+{
+    public void Configure(EntityTypeBuilder<GameRound> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Status).HasConversion<string>();
+
+        builder.OwnsMany(x => x.DealerCards, cb =>
+        {
+            cb.ToJson();
+        });
+
+        builder.HasMany(x => x.Hands)
+            .WithOne()
+            .HasForeignKey(x => x.RoundId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

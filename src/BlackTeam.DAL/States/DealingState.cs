@@ -1,5 +1,5 @@
-﻿using BlackTeam.DAL.Enums;
-using BlackTeam.DAL.Entities;
+﻿using BlackTeam.DAL.Entities;
+using BlackTeam.DAL.Enums;
 
 namespace BlackTeam.DAL.States;
 
@@ -18,10 +18,16 @@ public sealed class DealingState : RoundState
 
         round.DealerCards.Add(draw());
         round.DealerCards.Add(draw());
-        round.EvaluateDealerInitial();
+
+        if (round.DealerIsBlackjack)
+        {
+            return new DealerTurnState();
+        }
 
         if (!round.TryActivateFirstHand())
+        {
             return new DealerTurnState();
+        }
 
         return new PlayerTurnState();
     }

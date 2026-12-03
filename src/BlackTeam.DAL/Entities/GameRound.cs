@@ -11,7 +11,7 @@ public sealed class GameRound
     public Guid TableId { get; private set; }
     public Guid ShoeId { get; private set; }
     public int RoundNumber { get; private set; }
-    public TableConfiguration Configuration { get; private set; }
+    public TableConfiguration Configuration { get; private set; } = default!;
     public RoundStatus Status => _state.Status;
 
     public List<Hand> Hands { get; private set; } = new();
@@ -20,10 +20,11 @@ public sealed class GameRound
     public DateTime StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
-    public int DealerValue => GameRound.CalculateCards(DealerCards);
+    public int DealerValue => CalculateCards(DealerCards);
     public bool DealerIsSoft => IsSoftHand(DealerCards);
     public bool DealerIsBlackjack => DealerCards.Count == 2 && DealerValue == 21;
     public bool DealerIsBusted => DealerValue > 21;
+
     public int PlayerCount => Hands.Select(h => h.PlayerId).Distinct().Count();
     public Hand? ActiveHand => ActiveHandId == null ? null : Hands.FirstOrDefault(h => h.Id == ActiveHandId);
 

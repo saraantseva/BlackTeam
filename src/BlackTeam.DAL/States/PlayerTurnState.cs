@@ -56,7 +56,15 @@ public sealed class PlayerTurnState : RoundState
         hand.DoubleMainBet();
         hand.AddCard(draw());
 
-        hand.IsBusted? hand.MarkBusted() : hand.MarkStood();
+        if (hand.Value > 21)
+        {
+            hand.MarkBusted();
+        }
+        else
+        {
+            hand.MarkStood();
+        }
+
         return Advance(round);
     }
 

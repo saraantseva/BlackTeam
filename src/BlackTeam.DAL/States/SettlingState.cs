@@ -15,7 +15,8 @@ public sealed class SettlingState : RoundState
 
         foreach (var hand in round.Hands)
         {
-            var mainBet = hand.Bets.First(b => b.Type == BetType.Main);
+            var mainBet = hand.Bets.FirstOrDefault(b => b.Type == BetType.Main);
+            if (mainBet == null) continue;
 
             switch (hand.Status)
             {
@@ -33,9 +34,12 @@ public sealed class SettlingState : RoundState
                     break;
 
                 default:
-                    if (dealerBust || hand.Value > dealerValue) mainBet.MarkWon(1m);
-                    else if (hand.Value < dealerValue) mainBet.MarkLost();
-                    else mainBet.MarkPushed();
+                    if (dealerBust || hand.Value > dealerValue)
+                        mainBet.MarkWon(1m);
+                    else if (hand.Value < dealerValue)
+                        mainBet.MarkLost();
+                    else
+                        mainBet.MarkPushed();
                     break;
             }
 
@@ -58,11 +62,12 @@ public sealed class SettlingState : RoundState
                     break;
 
                 case BetType.SidePair:
-                    bet.MarkWon(hand.Cards[0].Rank == hand.Cards[1].Rank ? 11m : 0m);
+                    var isPair = hand.Cards.ElementAt(0).Rank == hand.Cards.ElementAt(1).Rank;
+                    bet.MarkWon(isPair ? 11m : 0m);
                     break;
 
                 case BetType.SideOverUnder13:
-                    var sum = hand.Cards[0].BaseValue + hand.Cards[1].BaseValue;
+                    var sum = hand.Cards.ElementAt(0).BaseValue + hand.Cards.ElementAt(1).BaseValue;
                     bet.MarkWon(sum != 13 ? 1m : 0m);
                     break;
             }

@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.Domain.Enums;
+﻿namespace BlackTeam.DAL.Enums;
 
 public enum Rank
 {

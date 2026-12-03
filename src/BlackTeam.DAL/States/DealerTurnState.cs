@@ -1,5 +1,5 @@
-﻿using BlackTeam.DAL.Enums;
-using BlackTeam.DAL.Entities;
+﻿using BlackTeam.DAL.Entities;
+using BlackTeam.DAL.Enums;
 
 namespace BlackTeam.DAL.States;
 
@@ -9,10 +9,14 @@ public sealed class DealerTurnState : RoundState
 
     public override RoundState PlayDealer(GameRound round, Func<Card> draw)
     {
-        while (ShouldDealerHit(round))
-            round.DealerCards.Add(draw());
+        if (!round.DealerIsBlackjack)
+        {
+            while (ShouldDealerHit(round))
+            {
+                round.DealerCards.Add(draw());
+            }
+        }
 
-        round.EvaluateDealerFinal();
         return new SettlingState();
     }
 
@@ -20,7 +24,12 @@ public sealed class DealerTurnState : RoundState
     {
         var value = round.DealerValue;
         if (value < 17) return true;
-        if (value == 17 && round.Configuration.DealerHitsSoft17 && round.DealerIsSoft) return true;
+
+        if (value == 17 && round.Configuration.DealerHitsSoft17 && round.DealerIsSoft)
+        {
+            return true;
+        }
+
         return false;
     }
 }
