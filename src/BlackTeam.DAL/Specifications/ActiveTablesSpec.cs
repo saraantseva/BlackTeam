@@ -8,6 +8,7 @@ public sealed class ActiveTablesSpec : Specification<GameTable>
     public ActiveTablesSpec()
     {
         Query.Where(t => t.IsActive)
-             .Include(t => t.Configuration);
+             .Include(t => t.Configuration)
+             .AsNoTracking();
     }
 }

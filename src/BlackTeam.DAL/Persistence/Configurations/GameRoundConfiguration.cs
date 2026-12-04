@@ -8,7 +8,7 @@ public sealed class GameRoundConfiguration : IEntityTypeConfiguration<GameRound>
 {
     public void Configure(EntityTypeBuilder<GameRound> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Status)
             .HasConversion<string>()
             .UsePropertyAccessMode(PropertyAccessMode.Property);

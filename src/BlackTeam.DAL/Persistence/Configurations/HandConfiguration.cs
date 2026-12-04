@@ -8,7 +8,7 @@ public sealed class HandConfiguration : IEntityTypeConfiguration<Hand>
 {
     public void Configure(EntityTypeBuilder<Hand> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Status).HasConversion<string>();
 
         builder.OwnsMany(x => x.Cards, cb =>

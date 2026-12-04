@@ -46,3 +46,4 @@ Desktop.ini
 *.txt
 *.html
 *.xml
+/src/BlackTeam.UI.Server/appsettings.json

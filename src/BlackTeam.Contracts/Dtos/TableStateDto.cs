@@ -1,0 +1,52 @@
+﻿namespace BlackTeam.Contracts.Dtos;
+
+public sealed record CardDto(
+    string? Suit,
+    string? Rank,
+    int BaseValue,
+    bool IsHidden);
+
+public sealed record BetDto(
+    Guid Id,
+    string Type,
+    string Status,
+    decimal Amount,
+    decimal? Payout);
+
+public sealed record HandDto(
+    Guid Id,
+    Guid PlayerId,
+    string PlayerUsername,
+    int SeatIndex,
+    int HandIndex,
+    Guid? ParentHandId,
+    string Status,
+    int Value,
+    bool IsSoft,
+    bool IsBlackjack,
+    bool IsBusted,
+    bool IsDoubled,
+    bool CanSplit,
+    bool CanDouble,
+    bool CanSurrender,
+    IReadOnlyList<CardDto> Cards,
+    IReadOnlyList<BetDto> Bets);
+
+public sealed record TableStateDto(
+    Guid TableId,
+    string TableName,
+    decimal MinBet,
+    decimal MaxBet,
+    bool DealerHitsSoft17,
+    bool AllowSurrender,
+    Guid? RoundId,
+    int RoundNumber,
+    string Status,
+    Guid? ActiveHandId,
+    IReadOnlyList<CardDto> DealerCards,
+    int DealerValue,
+    bool DealerIsBusted,
+    bool DealerIsBlackjack,
+    IReadOnlyList<HandDto> Hands,
+    int ShoeCardsRemaining,
+    int ShoeTotalCards);

@@ -8,7 +8,7 @@ public sealed class BetConfiguration : IEntityTypeConfiguration<Bet>
 {
     public void Configure(EntityTypeBuilder<Bet> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Amount).HasPrecision(18, 2);
         builder.Property(x => x.Payout).HasPrecision(18, 2);
         builder.Property(x => x.Status).HasConversion<string>();
