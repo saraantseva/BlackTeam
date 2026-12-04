@@ -1,0 +1,226 @@
+﻿@page "/table/{TableId:guid}"
+@using BlackTeam.Contracts.Statuses
+@implements IDisposable
+@inject GameClientService Client
+@inject GameStateStore Store
+@inject NavigationManager Nav
+
+<PageTitle>Game Table</PageTitle>
+
+@if (Store.CurrentPlayer is null)
+{
+    <div class="alert alert-warning">
+        Сначала выберите игрока в <a href="/">Лобби</a>.
+    </div>
+}
+else if (Store.CurrentTable is null)
+{
+    <p><em>Подключение к столу...</em></p>
+}
+else
+{
+    var state = Store.CurrentTable;
+    var me = Store.CurrentPlayer;
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0">@state.TableName</h3>
+            <small class="text-muted">
+                Раунд #@state.RoundNumber | Статус: <b>@state.Status</b> |
+                Карт в шузе: @state.ShoeCardsRemaining / @state.ShoeTotalCards
+            </small>
+        </div>
+        <div class="text-end">
+            <div>Игрок: <b>@me.Username</b></div>
+            <div>Баланс: <b class="text-success">@me.Bankroll.ToString("0.##") $</b></div>
+            <button class="btn btn-sm btn-outline-secondary mt-1" @onclick="LeaveAsync">Выйти</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Store.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Store.ErrorMessage</div>
+    }
+
+    @* Зона дилера *@
+    <div class="card mb-3 bg-light">
+        <div class="card-body">
+            <h5>
+                Дилер
+                @if (state.DealerCards.Count > 0)
+                {
+                    <span class="badge bg-dark ms-2">@state.DealerValue</span>
+                }
+                @if (state.DealerIsBlackjack) { <span class="badge bg-warning text-dark ms-1">BLACKJACK</span> }
+                @if (state.DealerIsBusted) { <span class="badge bg-danger ms-1">BUST</span> }
+            </h5>
+            <div class="mt-2">
+                @if (state.DealerCards.Count == 0)
+                {
+                    <span class="text-muted">Карт пока нет</span>
+                }
+                else
+                {
+                    @foreach (var card in state.DealerCards)
+                    {
+                        <CardView Card="card" />
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Управление раундом *@
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            @if (state.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
+            {
+                <button class="btn btn-primary" @onclick="() => Client.StartRoundAsync(state.TableId)">
+                    Начать новый раунд
+                </button>
+                <span class="text-muted small">(нужно минимум 2 игрока за столом)</span>
+            }
+            else if (state.Status == RoundStatuses.Betting && state.RoundId.HasValue)
+            {
+                var alreadyBet = state.Hands.Any(h => h.PlayerId == me.Id);
+                @if (!alreadyBet)
+                {
+                    <span>Ставка (@state.MinBet–@state.MaxBet $):</span>
+                    <input type="number" class="form-control" style="width:120px"
+                           min="@state.MinBet" max="@state.MaxBet" @bind="_betAmount" />
+                    <button class="btn btn-success" @onclick="PlaceMyBetAsync">
+                        Поставить
+                    </button>
+                }
+                else
+                {
+                    <span class="text-success fw-bold me-2">Ваша ставка принята</span>
+                }
+
+                <button class="btn btn-warning ms-auto"
+                        disabled="@(state.Hands.Select(h => h.PlayerId).Distinct().Count() < 2)"
+                        @onclick="() => Client.CloseBettingAsync(state.TableId, state.RoundId.Value)">
+                    Раздать карты
+                </button>
+            }
+        </div>
+    </div>
+
+    @* Руки игроков *@
+    <div class="row g-3">
+        @foreach (var hand in state.Hands)
+        {
+            var isMyHand = hand.PlayerId == me.Id;
+            var isActiveTurn = state.Status == RoundStatuses.PlayerTurn && state.ActiveHandId == hand.Id;
+            var totalBet = hand.Bets.Sum(b => b.Amount);
+            var totalPayout = hand.Bets.Sum(b => b.Payout ?? 0m);
+
+            <div class="col-md-6">
+                <div class="card @(isActiveTurn ? "border-primary border-3" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h6>
+                                @hand.PlayerUsername @(isMyHand ? "(Вы)" : "") — Место #@(hand.SeatIndex + 1)
+                                @if (hand.HandIndex > 0) { <span>(Сплит #@hand.HandIndex)</span> }
+                            </h6>
+                            <span class="badge @(isActiveTurn ? "bg-primary" : "bg-secondary")">
+                                @hand.Status
+                            </span>
+                        </div>
+
+                        <div class="my-2">
+                            @foreach (var card in hand.Cards)
+                            {
+                                <CardView Card="card" />
+                            }
+                            <span class="ms-2 fw-bold">
+                                Очки: @hand.Value @(hand.IsSoft ? "(soft)" : "")
+                            </span>
+                        </div>
+
+                        <div class="small text-muted mb-2">
+                            Ставка: <b>@totalBet.ToString("0.##") $</b>
+                            @if (hand.Status == HandStatuses.Settled)
+                            {
+                                <span class="ms-2">
+                                    | Выплата: <b class="text-success">@totalPayout.ToString("0.##") $</b>
+                                </span>
+                            }
+                        </div>
+
+                        @if (isActiveTurn && isMyHand && state.RoundId.HasValue)
+                        {
+                            var roundId = state.RoundId.Value;
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <button class="btn btn-sm btn-primary"
+                                        @onclick="() => Client.HitAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                    Hit
+                                </button>
+                                <button class="btn btn-sm btn-secondary"
+                                        @onclick="() => Client.StandAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                    Stand
+                                </button>
+                                <button class="btn btn-sm btn-warning"
+                                        disabled="@(!hand.CanDouble)"
+                                        @onclick="() => Client.DoubleAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                    Double
+                                </button>
+                                <button class="btn btn-sm btn-info"
+                                        disabled="@(!hand.CanSplit)"
+                                        @onclick="() => Client.SplitAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                    Split
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        disabled="@(!hand.CanSurrender)"
+                                        @onclick="() => Client.SurrenderAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                    Surrender
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid TableId { get; set; }
+
+    private decimal _betAmount = 50m;
+
+    protected override void OnInitialized()
+    {
+        Store.OnChange += StateHasChanged;
+        if (Store.CurrentTable is not null)
+        {
+            _betAmount = Store.CurrentTable.MinBet;
+        }
+    }
+
+    private async Task PlaceMyBetAsync()
+    {
+        var state = Store.CurrentTable;
+        var me = Store.CurrentPlayer;
+        if (state?.RoundId is null || me is null) return;
+
+        var takenSeats = state.Hands.Select(h => h.SeatIndex).ToHashSet();
+        var seatIndex = Enumerable.Range(0, 7).FirstOrDefault(s => !takenSeats.Contains(s));
+
+        await Client.PlaceBetAsync(state.TableId, state.RoundId.Value, me.Id, seatIndex, _betAmount);
+    }
+
+    private async Task LeaveAsync()
+    {
+        if (Store.CurrentPlayer is not null)
+        {
+            await Client.LeaveTableAsync(TableId, Store.CurrentPlayer.Id);
+        }
+        Nav.NavigateTo("/");
+    }
+
+    public void Dispose()
+    {
+        Store.OnChange -= StateHasChanged;
+    }
+}

@@ -1,0 +1,46 @@
+﻿@using BlackTeam.Contracts.Dtos
+@if (Card.IsHidden)
+{
+    <span class="d-inline-block border rounded px-2 py-1 me-1 bg-secondary text-white fw-bold">
+        🂠 ?
+    </span>
+}
+else
+{
+    <span class="d-inline-block border rounded px-2 py-1 me-1 bg-white fw-bold @(IsRed ? "text-danger" : "text-dark")">
+        @FormatRank(Card.Rank)@FormatSuit(Card.Suit)
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public CardDto Card { get; set; } = default!;
+
+    private bool IsRed => Card.Suit is "Hearts" or "Diamonds";
+
+    private static string FormatSuit(string? suit) => suit switch
+    {
+        "Hearts" => "♥",
+        "Diamonds" => "♦",
+        "Clubs" => "♣",
+        "Spades" => "♠",
+        _ => ""
+    };
+
+    private static string FormatRank(string? rank) => rank switch
+    {
+        "Two" => "2",
+        "Three" => "3",
+        "Four" => "4",
+        "Five" => "5",
+        "Six" => "6",
+        "Seven" => "7",
+        "Eight" => "8",
+        "Nine" => "9",
+        "Ten" => "10",
+        "Jack" => "J",
+        "Queen" => "Q",
+        "King" => "K",
+        "Ace" => "A",
+        _ => rank ?? "?"
+    };
+}

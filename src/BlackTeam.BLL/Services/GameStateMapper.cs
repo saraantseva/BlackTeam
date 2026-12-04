@@ -1,5 +1,6 @@
 ﻿using BlackTeam.Contracts;
 using BlackTeam.Contracts.Dtos;
+using BlackTeam.Contracts.Statuses;
 using BlackTeam.DAL.Entities;
 using BlackTeam.DAL.Enums;
 

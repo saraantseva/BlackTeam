@@ -1,7 +1,86 @@
 ﻿@page "/"
+@implements IDisposable
+@inject GameClientService Client
+@inject GameStateStore Store
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Blackjack Lobby</PageTitle>
 
-<h1>Hello, world!</h1>
+<h2>Blackjack Lobby</h2>
 
-Welcome to your new app.
+@if (!string.IsNullOrWhiteSpace(Store.ErrorMessage))
+{
+    <div class="alert alert-danger">@Store.ErrorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>1. Выберите игрока (для разных вкладок выберите разных игроков)</h5>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            @foreach (var p in Store.AvailablePlayers)
+            {
+                var isSelected = Store.CurrentPlayer?.Id == p.Id;
+                <button class="btn @(isSelected ? "btn-primary" : "btn-outline-primary")"
+                        @onclick="() => Store.SelectPlayer(p)">
+                    @p.Username (@p.Bankroll.ToString("0.##") $)
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+<h5>2. Доступные столы</h5>
+@if (Store.LobbyTables.Count == 0)
+{
+    <p><em>Загрузка столов...</em></p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var table in Store.LobbyTables)
+        {
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">@table.Name</h5>
+                        <p class="card-text mb-1">
+                            Вариант: <b>@table.Variant</b> | Колод: <b>@table.DeckCount</b>
+                        </p>
+                        <p class="card-text mb-1">
+                            Ставки: <b>@table.MinBet – @table.MaxBet $</b>
+                        </p>
+                        <p class="card-text mb-3">
+                            Игроков за столом: <b>@table.PlayersCount</b> |
+                            Статус: <b>@(table.CurrentRoundStatus ?? "Waiting")</b>
+                        </p>
+                        <button class="btn btn-success"
+                                disabled="@(Store.CurrentPlayer is null)"
+                                @onclick="() => EnterTableAsync(table.Id)">
+                            Войти за стол
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Store.OnChange += StateHasChanged;
+        await Client.LoadLobbyAsync();
+    }
+
+    private async Task EnterTableAsync(Guid tableId)
+    {
+        if (Store.CurrentPlayer is null) return;
+        await Client.JoinTableAsync(tableId, Store.CurrentPlayer.Id);
+        Nav.NavigateTo($"/table/{tableId}");
+    }
+
+    public void Dispose()
+    {
+        Store.OnChange -= StateHasChanged;
+    }
+}
