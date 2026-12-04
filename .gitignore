@@ -47,3 +47,5 @@ Desktop.ini
 *.html
 *.xml
 /src/BlackTeam.UI.Server/appsettings.json
+/src/BlackTeam.UI.Server/appsettings.Development.json
+/src/BlackTeam.DAL/Persistence/BlackjackDbContextFactory.cs

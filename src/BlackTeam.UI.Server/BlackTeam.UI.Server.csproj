@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlackTeam.BLL\BlackTeam.BLL.csproj" />
+    <ProjectReference Include="..\BlackTeam.Contracts\BlackTeam.Contracts.csproj" />
+    <ProjectReference Include="..\BlackTeam.DAL\BlackTeam.DAL.csproj" />
+    <ProjectReference Include="..\BlackTeam.UI\BlackTeam.UI.csproj" />
+  </ItemGroup>
+
+</Project>

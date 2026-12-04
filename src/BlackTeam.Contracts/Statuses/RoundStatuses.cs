@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.Contracts;
+﻿namespace BlackTeam.Contracts.Statuses;
 
 public static class RoundStatuses
 {
@@ -10,14 +10,4 @@ public static class RoundStatuses
     public const string Settling = "Settling";
     public const string Completed = "Completed";
     public const string Cancelled = "Cancelled";
-}
-
-public static class HandStatuses
-{
-    public const string Active = "Active";
-    public const string Stood = "Stood";
-    public const string Busted = "Busted";
-    public const string Blackjack = "Blackjack";
-    public const string Surrendered = "Surrendered";
-    public const string Settled = "Settled";
 }
