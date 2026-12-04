@@ -13,13 +13,20 @@ public sealed class Shoe
     public int CardsDrawn { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
+
     public int TotalCards => DeckCount * 52;
-    public int CardsRemaining => TotalCards - CardsDrawn;
+    public int CardsRemaining => _cards.Count - CardsDrawn;
 
     private Shoe() { }
 
     public Shoe(Guid tableId, int deckCount, int seed)
     {
+        if (deckCount <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(deckCount),
+                "Deck count must be greater than zero.");
+
         Id = Guid.NewGuid();
         TableId = tableId;
         DeckCount = deckCount;
@@ -57,12 +64,19 @@ public sealed class Shoe
 
     public Card Draw()
     {
-        if (CardsRemaining == 0) throw new InvalidOperationException("Shoe is empty.");
-        var card = _cards[0];
-        _cards.RemoveAt(0);
-        CardsDrawn++;
-        return card;
+        if (CardsDrawn >= _cards.Count)
+            throw new InvalidOperationException("Shoe is empty.");
+
+        return _cards[CardsDrawn++];
     }
 
-    public bool NeedsReshuffle(double penetrationPercent) => (double)CardsDrawn / TotalCards >= penetrationPercent;
+    public bool NeedsReshuffle(double penetrationPercent)
+    {
+        if (penetrationPercent < 0 || penetrationPercent > 1)
+            throw new ArgumentOutOfRangeException(
+                nameof(penetrationPercent),
+                "Penetration percent must be between 0 and 1.");
+
+        return (double)CardsDrawn / TotalCards >= penetrationPercent;
+    }
 }

@@ -18,8 +18,6 @@ public sealed class Hand
 
     public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
     public IReadOnlyCollection<Bet> Bets => _bets.AsReadOnly();
-
-    // ДОБАВЛЕНО: свойство для получения количества карт
     public int CardCount => _cards.Count;
 
     public int Value

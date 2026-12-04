@@ -24,6 +24,9 @@ public sealed class BettingState : RoundState
 
     public override RoundState CloseBetting(GameRound round)
     {
+        //if (round.PlayerCount < 2)
+        //    throw new InvalidOperationException("At least 2 players required to start the round.");
+
         if (!round.Hands.Any())
             throw new InvalidOperationException("No bets placed.");
 

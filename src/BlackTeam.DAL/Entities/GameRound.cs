@@ -10,9 +10,15 @@ public sealed class GameRound
     public Guid Id { get; private set; }
     public Guid TableId { get; private set; }
     public Guid ShoeId { get; private set; }
+    public Guid ConfigurationId { get; private set; }
     public int RoundNumber { get; private set; }
     public TableConfiguration Configuration { get; private set; } = default!;
-    public RoundStatus Status => _state.Status;
+    public RoundStatus Status
+    {
+        get => _state.Status;
+        private set => _state = RoundStateFactory.Create(value);
+    }
+
 
     public List<Hand> Hands { get; private set; } = new();
     public List<Card> DealerCards { get; private set; } = new();
@@ -37,6 +43,7 @@ public sealed class GameRound
         ShoeId = shoeId;
         RoundNumber = roundNumber;
         Configuration = configuration;
+        ConfigurationId = configuration.Id;
         StartedAt = DateTime.UtcNow;
     }
 

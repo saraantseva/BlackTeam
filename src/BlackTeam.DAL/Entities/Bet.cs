@@ -10,7 +10,7 @@ public sealed class Bet
     public BetType Type { get; private set; }
     public BetStatus Status { get; private set; }
     public decimal Amount { get; private set; }
-    public decimal? Payout { get; private set; }
+    public decimal? Payout { get; private set; } //полная сумма возврата?
     public DateTime PlacedAt { get; private set; }
     public DateTime? SettledAt { get; private set; }
 
@@ -27,8 +27,15 @@ public sealed class Bet
         PlacedAt = DateTime.UtcNow;
     }
 
+    private void EnsureNotSettled()
+    {
+        if (Status != BetStatus.Placed)
+            throw new InvalidOperationException("Bet is already settled.");
+    }
+
     public void MarkWon(decimal multiplier)
     {
+        EnsureNotSettled();
         Status = BetStatus.Won;
         Payout = Amount * multiplier;
         SettledAt = DateTime.UtcNow;
@@ -36,6 +43,7 @@ public sealed class Bet
 
     public void MarkLost()
     {
+        EnsureNotSettled();
         Status = BetStatus.Lost;
         Payout = 0m;
         SettledAt = DateTime.UtcNow;
@@ -50,6 +58,7 @@ public sealed class Bet
 
     public void MarkSurrendered()
     {
+        EnsureNotSettled();
         Status = BetStatus.Surrendered;
         Payout = Amount / 2m;
         SettledAt = DateTime.UtcNow;

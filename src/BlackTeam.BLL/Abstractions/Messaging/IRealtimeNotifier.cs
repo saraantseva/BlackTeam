@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.BLL.Abstractions.Services;
+﻿namespace BlackTeam.BLL.Abstractions.Messaging;
 
 public interface IRealtimeNotifier
 {
