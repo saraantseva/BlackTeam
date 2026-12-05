@@ -21,10 +21,6 @@ public static class DependencyInjection
 
         services.AddScoped<IPlayerRepository, PlayerRepository>();
         services.AddScoped<IGameTableRepository, GameTableRepository>();
-        services.AddScoped<IShoeRepository, ShoeRepository>();
-        services.AddScoped<IGameRoundRepository, GameRoundRepository>();
-        services.AddScoped<IHandRepository, HandRepository>();
-        services.AddScoped<IBetRepository, BetRepository>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

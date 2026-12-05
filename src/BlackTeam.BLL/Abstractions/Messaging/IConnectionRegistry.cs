@@ -8,4 +8,5 @@ public interface IConnectionRegistry
     void SetTable(string connectionId, Guid? tableId);
     ConnectionInfo? Get(string connectionId);
     ConnectionInfo? Remove(string connectionId);
+    bool HasActiveConnectionForTable(Guid playerId, Guid tableId, string? excludingConnectionId = null);
 }

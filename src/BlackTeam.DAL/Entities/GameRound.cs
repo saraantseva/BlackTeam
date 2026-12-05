@@ -19,11 +19,11 @@ public sealed class GameRound
         private set => _state = RoundStateFactory.Create(value);
     }
 
-
     public List<Hand> Hands { get; private set; } = new();
     public List<Card> DealerCards { get; private set; } = new();
     public Guid? ActiveHandId { get; private set; }
     public DateTime StartedAt { get; private set; }
+    public DateTime PhaseStartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
     public int DealerValue => CalculateCards(DealerCards);
@@ -38,13 +38,15 @@ public sealed class GameRound
 
     public GameRound(Guid tableId, Guid shoeId, int roundNumber, TableConfiguration configuration)
     {
+        var now = DateTime.UtcNow;
         Id = Guid.NewGuid();
         TableId = tableId;
         ShoeId = shoeId;
         RoundNumber = roundNumber;
         Configuration = configuration;
         ConfigurationId = configuration.Id;
-        StartedAt = DateTime.UtcNow;
+        StartedAt = now;
+        PhaseStartedAt = now;
     }
 
     public void Start() => Transition(_state.Start(this));
@@ -60,7 +62,17 @@ public sealed class GameRound
     public void Settle() => Transition(_state.Settle(this));
     public void Cancel() => Transition(_state.Cancel(this));
 
-    private void Transition(RoundState next) => _state = next;
+    private void Transition(RoundState next)
+    {
+        var previousStatus = _state.Status;
+        _state = next;
+        if (next.Status != previousStatus)
+        {
+            PhaseStartedAt = DateTime.UtcNow;
+        }
+    }
+
+    public void ResetPhaseTimer() => PhaseStartedAt = DateTime.UtcNow;
 
     public void AddHand(Hand hand) => Hands.Add(hand);
     public int SplitCountFor(Guid playerId) => Hands.Count(h => h.PlayerId == playerId && h.ParentHandId != null);
@@ -70,6 +82,7 @@ public sealed class GameRound
     {
         var first = Hands.Where(h => h.Status == HandStatus.Active).OrderBy(h => h.SeatIndex).ThenBy(h => h.HandIndex).FirstOrDefault();
         ActiveHandId = first?.Id;
+        if (first != null) PhaseStartedAt = DateTime.UtcNow;
         return first != null;
     }
 
@@ -81,6 +94,7 @@ public sealed class GameRound
         var idx = current == null ? -1 : ordered.FindIndex(h => h.Id == current.Id);
         var next = ordered.Skip(idx + 1).FirstOrDefault() ?? ordered.FirstOrDefault();
         ActiveHandId = next?.Id;
+        if (ActiveHandId != null) PhaseStartedAt = DateTime.UtcNow;
         return ActiveHandId != null;
     }
 

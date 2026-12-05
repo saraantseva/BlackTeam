@@ -10,7 +10,7 @@ public sealed class Bet
     public BetType Type { get; private set; }
     public BetStatus Status { get; private set; }
     public decimal Amount { get; private set; }
-    public decimal? Payout { get; private set; } //полная сумма возврата?
+    public decimal? Payout { get; private set; }
     public DateTime PlacedAt { get; private set; }
     public DateTime? SettledAt { get; private set; }
 
@@ -51,6 +51,7 @@ public sealed class Bet
 
     public void MarkPushed()
     {
+        EnsureNotSettled();
         Status = BetStatus.Pushed;
         Payout = Amount;
         SettledAt = DateTime.UtcNow;
@@ -61,6 +62,14 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Surrendered;
         Payout = Amount / 2m;
+        SettledAt = DateTime.UtcNow;
+    }
+
+    public void MarkRefunded()
+    {
+        EnsureNotSettled();
+        Status = BetStatus.Refunded;
+        Payout = Amount;
         SettledAt = DateTime.UtcNow;
     }
 }

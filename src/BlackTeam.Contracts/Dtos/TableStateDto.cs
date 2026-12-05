@@ -32,6 +32,13 @@ public sealed record HandDto(
     IReadOnlyList<CardDto> Cards,
     IReadOnlyList<BetDto> Bets);
 
+public sealed record SeatedPlayerDto(
+    Guid PlayerId,
+    string Username,
+    decimal Bankroll,
+    int SeatIndex,
+    string Status);
+
 public sealed record TableStateDto(
     Guid TableId,
     string TableName,
@@ -49,4 +56,6 @@ public sealed record TableStateDto(
     bool DealerIsBlackjack,
     IReadOnlyList<HandDto> Hands,
     int ShoeCardsRemaining,
-    int ShoeTotalCards);
+    int ShoeTotalCards,
+    IReadOnlyList<SeatedPlayerDto> SeatedPlayers,
+    DateTime? PhaseDeadlineUtc = null);

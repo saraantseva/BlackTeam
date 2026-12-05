@@ -1,5 +1,4 @@
-﻿using BlackTeam.Contracts;
-using BlackTeam.Contracts.Dtos;
+﻿using BlackTeam.Contracts.Dtos;
 
 namespace BlackTeam.BLL.Abstractions.Messaging;
 

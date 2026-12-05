@@ -1,0 +1,290 @@
+﻿/* Бордовый фон страницы с узором мастей, когда открыт игровой стол */
+.bg-body-tertiary:has(.bj-arena) {
+    background-color: #460b19 !important;
+    background-image: radial-gradient(ellipse at 50% 45%, rgba(105, 20, 40, 0.45) 0%, rgba(36, 4, 11, 0.82) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='%2324030a' fill-opacity='0.65'%3E%3Cpath d='M25 34 C25 34 15 27 15 21 C15 17.5 17.8 15 21 15 C23 15 24.3 16 25 17.3 C25.7 16 27 15 29 15 C32.2 15 35 17.5 35 21 C35 27 25 34 25 34 Z'/%3E%3Cpath d='M75 14 L84 25 L75 36 L66 25 Z'/%3E%3Ccircle cx='25' cy='69' r='4.3'/%3E%3Ccircle cx='20.5' cy='76' r='4.3'/%3E%3Ccircle cx='29.5' cy='76' r='4.3'/%3E%3Cpath d='M25 75 L22.5 85 L27.5 85 Z'/%3E%3Cpath d='M75 64 C75 64 65 71 65 77 C65 80.5 67.8 82.5 70.5 82.5 C72.2 82.5 73.5 81.5 74.2 80.2 L72.5 86 L77.5 86 L75.8 80.2 C76.5 81.5 77.8 82.5 79.5 82.5 C82.2 82.5 85 80.5 85 77 C85 71 75 64 75 64 Z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 100% 100%, 96px 96px;
+    background-repeat: no-repeat, repeat;
+}
+
+    /* Читаемый светлый текст для шапки стола на тёмно-бордовом фоне */
+    .bg-body-tertiary:has(.bj-arena) main > .d-flex h4 {
+        color: #f8ebd2;
+    }
+
+    .bg-body-tertiary:has(.bj-arena) main > .d-flex .text-muted {
+        color: rgba(248, 235, 210, 0.72) !important;
+    }
+
+    .bg-body-tertiary:has(.bj-arena) main > .d-flex .text-dark {
+        color: #ffd97d !important;
+    }
+
+    .bg-body-tertiary:has(.bj-arena) main > .d-flex .btn-outline-secondary {
+        color: #f8ebd2;
+        border-color: rgba(248, 235, 210, 0.45);
+    }
+
+        .bg-body-tertiary:has(.bj-arena) main > .d-flex .btn-outline-secondary:hover {
+            background-color: rgba(248, 235, 210, 0.14);
+            color: #ffffff;
+        }
+
+.bj-arena {
+    padding: 36px 28px;
+}
+
+.bj-table-oval {
+    position: relative;
+    width: 100%;
+    min-height: 580px;
+    background: radial-gradient(ellipse at center, #218549 0%, #12562d 65%, #09331a 100%);
+    border: 16px solid #3f2414;
+    outline: 3px solid #d4af37;
+    border-radius: 50% / 44%;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.7), 0 18px 40px rgba(0, 0, 0, 0.55);
+    color: #fff;
+    margin: 0 auto;
+}
+
+.bj-table-banner {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    transform: translate(-50%, -50%);
+    width: 58%;
+    max-width: 440px;
+    text-align: center;
+    color: rgba(255, 226, 145, 0.45);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    border-top: 1px solid rgba(255, 226, 145, 0.25);
+    border-bottom: 1px solid rgba(255, 226, 145, 0.25);
+    padding: 6px 8px;
+    pointer-events: none;
+}
+
+.bj-dealer-zone {
+    position: absolute;
+    left: 50%;
+    top: 16%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 3;
+    min-width: 220px;
+}
+
+.bj-shoe-box {
+    position: absolute;
+    right: 17%;
+    top: 14%;
+    transform: translate(50%, -50%) rotate(-12deg);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.bj-shoe-body {
+    width: 64px;
+    height: 82px;
+    background: linear-gradient(145deg, #24292f, #111418);
+    border: 2px solid #5c6670;
+    border-radius: 8px 8px 4px 4px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.bj-shoe-deck {
+    width: 100%;
+    border-radius: 3px;
+    background: repeating-linear-gradient( 0deg, #f8f9fa 0px, #f8f9fa 2px, #ced4da 2px, #ced4da 4px );
+    border: 1px solid #adb5bd;
+    transition: height 0.35s ease;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.bj-shoe-label {
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 2px 7px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.bj-shoe-flying-card {
+    position: absolute;
+    width: 34px;
+    height: 48px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(45deg, #1b3b6f, #1b3b6f 4px, #265299 4px, #265299 8px);
+    border: 2px solid #fff;
+    bottom: -6px;
+    left: 14px;
+    animation: bjDealSlide 0.45s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes bjDealSlide {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-75px, 65px) rotate(-25deg) scale(0.85);
+    }
+}
+
+.bj-seat-slot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    width: 245px;
+    max-width: 44vw;
+}
+
+.bj-seat-card {
+    background: rgba(7, 25, 14, 0.78);
+    backdrop-filter: blur(4px);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    transition: all 0.2s ease;
+}
+
+.bj-seat-me {
+    border-color: rgba(13, 202, 240, 0.65);
+}
+
+.bj-seat-active {
+    border-color: #ffc107 !important;
+    box-shadow: 0 0 22px rgba(255, 193, 7, 0.75);
+    background: rgba(10, 35, 20, 0.9);
+}
+
+.bj-cards-fan {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 76px;
+}
+
+    .bj-cards-fan > .bj-card:not(:first-child) {
+        margin-left: -22px;
+    }
+
+.bj-card {
+    width: 54px;
+    height: 78px;
+    border-radius: 7px;
+    background: #ffffff;
+    border: 1px solid #cfd4da;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    padding: 4px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-weight: 700;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.bj-card-back {
+    background: repeating-linear-gradient( 45deg, #1b3b6f, #1b3b6f 5px, #265299 5px, #265299 10px );
+    border: 2px solid #ffffff;
+}
+
+.bj-chips-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.bj-chip-stack {
+    position: relative;
+    width: 34px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+}
+
+.bj-chip-disc {
+    width: 32px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 255, 255, 0.85);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+    margin-top: -10px;
+}
+
+    .bj-chip-disc:last-child {
+        margin-top: 0;
+    }
+
+.chip-500 {
+    background: #6f42c1;
+}
+
+.chip-100 {
+    background: #212529;
+}
+
+.chip-25 {
+    background: #198754;
+}
+
+.chip-10 {
+    background: #0d6efd;
+}
+
+.chip-5 {
+    background: #dc3545;
+}
+
+.chip-1 {
+    background: #adb5bd;
+}
+
+.bj-chip-total {
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 1px 6px;
+    border-radius: 8px;
+}
+
+@media (max-width: 767px) {
+    .bj-arena {
+        padding: 8px 0;
+    }
+
+    .bj-table-oval {
+        border-radius: 28px;
+        min-height: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .bj-dealer-zone, .bj-shoe-box, .bj-seat-slot, .bj-table-banner {
+        position: static;
+        transform: none;
+        width: 100%;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+}

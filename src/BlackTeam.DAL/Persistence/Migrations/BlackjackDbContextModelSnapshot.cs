@@ -22,82 +22,6 @@ namespace BlackTeam.DAL.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Bet", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<Guid>("HandId")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal?>("Payout")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<DateTime>("PlacedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("SettledAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("HandId");
-
-                    b.ToTable("Bets");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.GameRound", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ActiveHandId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("ConfigurationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("RoundNumber")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("ShoeId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("StartedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("TableId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ConfigurationId");
-
-                    b.ToTable("GameRounds");
-                });
-
             modelBuilder.Entity("BlackTeam.DAL.Entities.GameTable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -125,40 +49,6 @@ namespace BlackTeam.DAL.Persistence.Migrations
                     b.ToTable("GameTables");
                 });
 
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Hand", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("HandIndex")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("IsDoubled")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid?>("ParentHandId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("RoundId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SeatIndex")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RoundId");
-
-                    b.ToTable("Hands");
-                });
-
             modelBuilder.Entity("BlackTeam.DAL.Entities.Player", b =>
                 {
                     b.Property<Guid>("Id")
@@ -180,6 +70,11 @@ namespace BlackTeam.DAL.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -187,35 +82,13 @@ namespace BlackTeam.DAL.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
                     b.ToTable("Players");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Shoe", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("CardsDrawn")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("DeckCount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Seed")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("TableId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TableId");
-
-                    b.ToTable("Shoes");
                 });
 
             modelBuilder.Entity("BlackTeam.DAL.Entities.TableConfiguration", b =>
@@ -269,51 +142,6 @@ namespace BlackTeam.DAL.Persistence.Migrations
                     b.ToTable("TableConfigurations");
                 });
 
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Bet", b =>
-                {
-                    b.HasOne("BlackTeam.DAL.Entities.Hand", null)
-                        .WithMany("Bets")
-                        .HasForeignKey("HandId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.GameRound", b =>
-                {
-                    b.HasOne("BlackTeam.DAL.Entities.TableConfiguration", "Configuration")
-                        .WithMany()
-                        .HasForeignKey("ConfigurationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.OwnsMany("BlackTeam.DAL.Entities.Card", "DealerCards", b1 =>
-                        {
-                            b1.Property<Guid>("GameRoundId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<int>("Rank");
-
-                            b1.Property<int>("Suit");
-
-                            b1.HasKey("GameRoundId", "__synthesizedOrdinal");
-
-                            b1.ToTable("GameRounds");
-
-                            b1
-                                .ToJson("DealerCards")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("GameRoundId");
-                        });
-
-                    b.Navigation("Configuration");
-
-                    b.Navigation("DealerCards");
-                });
-
             modelBuilder.Entity("BlackTeam.DAL.Entities.GameTable", b =>
                 {
                     b.HasOne("BlackTeam.DAL.Entities.TableConfiguration", "Configuration")
@@ -323,84 +151,6 @@ namespace BlackTeam.DAL.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Configuration");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Hand", b =>
-                {
-                    b.HasOne("BlackTeam.DAL.Entities.GameRound", null)
-                        .WithMany("Hands")
-                        .HasForeignKey("RoundId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("BlackTeam.DAL.Entities.Card", "Cards", b1 =>
-                        {
-                            b1.Property<Guid>("HandId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<int>("Rank");
-
-                            b1.Property<int>("Suit");
-
-                            b1.HasKey("HandId", "__synthesizedOrdinal");
-
-                            b1.ToTable("Hands");
-
-                            b1
-                                .ToJson("Cards")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("HandId");
-                        });
-
-                    b.Navigation("Cards");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Shoe", b =>
-                {
-                    b.HasOne("BlackTeam.DAL.Entities.GameTable", null)
-                        .WithMany()
-                        .HasForeignKey("TableId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("BlackTeam.DAL.Entities.Card", "Cards", b1 =>
-                        {
-                            b1.Property<Guid>("ShoeId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<int>("Rank");
-
-                            b1.Property<int>("Suit");
-
-                            b1.HasKey("ShoeId", "__synthesizedOrdinal");
-
-                            b1.ToTable("Shoes");
-
-                            b1
-                                .ToJson("Cards")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ShoeId");
-                        });
-
-                    b.Navigation("Cards");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.GameRound", b =>
-                {
-                    b.Navigation("Hands");
-                });
-
-            modelBuilder.Entity("BlackTeam.DAL.Entities.Hand", b =>
-                {
-                    b.Navigation("Bets");
                 });
 #pragma warning restore 612, 618
         }

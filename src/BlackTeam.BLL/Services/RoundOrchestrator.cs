@@ -8,29 +8,16 @@ using BlackTeam.DAL.Specifications;
 
 namespace BlackTeam.BLL.Services;
 
-public sealed class RoundOrchestrator
+public sealed class RoundOrchestrator(
+    IUnitOfWork uow,
+    SettlementService settlement,
+    GameStateMapper mapper,
+    TableManager tableManager,
+    ICacheService cache,
+    IRealtimeNotifier notifier)
 {
-    private readonly IUnitOfWork _uow;
-    private readonly SettlementService _settlement;
-    private readonly GameStateMapper _mapper;
-    private readonly ICacheService _cache;
-    private readonly IRealtimeNotifier _notifier;
-
-    public RoundOrchestrator(
-        IUnitOfWork uow,
-        SettlementService settlement,
-        GameStateMapper mapper,
-        ICacheService cache,
-        IRealtimeNotifier notifier)
-    {
-        _uow = uow;
-        _settlement = settlement;
-        _mapper = mapper;
-        _cache = cache;
-        _notifier = notifier;
-    }
-
     public async Task CompleteDealerTurnIfNeededAsync(
+        TableSession session,
         GameRound round,
         Shoe shoe,
         CancellationToken ct = default)
@@ -39,7 +26,11 @@ public sealed class RoundOrchestrator
         {
             round.PlayDealer(shoe.Draw);
             round.Settle();
-            await _settlement.PayOutAsync(round, ct);
+            await settlement.PayOutAsync(round, ct);
+
+            session.CompletedRounds.Insert(0, round);
+            if (session.CompletedRounds.Count > 20)
+                session.CompletedRounds.RemoveAt(session.CompletedRounds.Count - 1);
         }
     }
 
@@ -49,19 +40,37 @@ public sealed class RoundOrchestrator
         Shoe? shoe,
         CancellationToken ct = default)
     {
-        var playerIds = round?.Hands.Select(h => h.PlayerId).Distinct().ToList() ?? [];
-        var usernames = new Dictionary<Guid, string>();
+        var seats = tableManager.GetSeats(table.Id);
+        var seatIds = seats.Select(s => s.PlayerId).ToHashSet();
+        var handPlayerIds = round?.Hands.Select(h => h.PlayerId) ?? [];
+        var allPlayerIds = seatIds.Concat(handPlayerIds).Distinct().ToList();
 
-        if (playerIds.Count > 0)
+        var playersById = new Dictionary<Guid, Player>();
+        if (allPlayerIds.Count > 0)
         {
-            var players = await _uow.Players.ListAsync(new PlayersByIdsSpec(playerIds), ct);
+            var players = await uow.Players.ListAsync(new PlayersByIdsSpec(allPlayerIds), ct);
             foreach (var p in players)
-                usernames[p.Id] = p.Username;
+                playersById[p.Id] = p;
         }
 
-        var dto = _mapper.Map(table, round, shoe, usernames);
-        await _cache.SetAsync(TableStateCacheKey(table.Id), dto, TimeSpan.FromMinutes(30), ct);
-        await _notifier.BroadcastTableStateAsync(table.Id, dto, ct);
+        var usernames = playersById.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Username);
+        var seatedPlayers = seats
+            .OrderBy(s => s.SeatIndex)
+            .Select(s =>
+            {
+                playersById.TryGetValue(s.PlayerId, out var p);
+                return new SeatedPlayerDto(
+                    s.PlayerId,
+                    p?.Username ?? "Player",
+                    p?.Bankroll ?? 0m,
+                    s.SeatIndex,
+                    s.Status.ToString());
+            })
+            .ToList();
+
+        var dto = mapper.Map(table, round, shoe, usernames, seatedPlayers);
+        await cache.SetAsync(TableStateCacheKey(table.Id), dto, TimeSpan.FromMinutes(30), ct);
+        await notifier.BroadcastTableStateAsync(table.Id, dto, ct);
 
         return dto;
     }

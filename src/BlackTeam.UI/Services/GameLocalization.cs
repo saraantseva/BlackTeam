@@ -36,6 +36,14 @@ public static class GameLocalization
         _ => status ?? ""
     };
 
+    public static string SeatStatus(string? status) => status switch
+    {
+        "Active" => "За столом",
+        "Disconnected" => "Нет связи",
+        "SittingOut" => "Отошёл",
+        _ => status ?? ""
+    };
+
     public static string BetType(string? type) => type switch
     {
         "Main" => "Основная",
@@ -62,7 +70,6 @@ public static class GameLocalization
         "Insufficient funds." => "Недостаточно средств на балансе.",
         "Bet out of table limits." => "Ставка выходит за лимиты стола.",
         "Player has already placed a bet this round." => "Вы уже сделали ставку в этом раунде.",
-        "At least 2 players are required at the table to start." => "Для старта нужно минимум 2 игрока за столом.",
         "At least 2 players must place bets." => "Для раздачи минимум 2 игрока должны сделать ставки.",
         "Split is not allowed." => "Разделение (сплит) сейчас невозможно.",
         "Max splits reached." => "Достигнуто максимальное число сплитов.",
@@ -72,6 +79,10 @@ public static class GameLocalization
         "Surrender only as first action." => "Сдаться можно только первым действием.",
         "It is not your turn for this hand." => "Сейчас ход другого игрока или другой руки.",
         "Previous round is still in progress." => "Предыдущий раунд ещё не завершён.",
+        "Table is full." => "За столом нет свободных мест (максимум 7 игроков).",
+        "Player is not seated at this table." => "Игрок не сидит за этим столом.",
+        "Player session is not authenticated." => "Сессия игрока не авторизована. Выберите игрока заново.",
+        "Player session mismatch." => "Ошибка сессии игрока. Обновите страницу.",
         _ => message ?? "Произошла ошибка."
     };
 }

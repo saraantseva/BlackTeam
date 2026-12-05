@@ -12,8 +12,11 @@ public sealed class GameStateMapper
         GameTable table,
         GameRound? round,
         Shoe? shoe,
-        IReadOnlyDictionary<Guid, string> playerUsernames)
+        IReadOnlyDictionary<Guid, string> playerUsernames,
+        IReadOnlyList<SeatedPlayerDto>? seatedPlayers = null)
     {
+        var seated = seatedPlayers ?? Array.Empty<SeatedPlayerDto>();
+
         if (round is null)
         {
             return new TableStateDto(
@@ -33,7 +36,9 @@ public sealed class GameStateMapper
                 DealerIsBlackjack: false,
                 Hands: Array.Empty<HandDto>(),
                 ShoeCardsRemaining: shoe?.CardsRemaining ?? 0,
-                ShoeTotalCards: shoe?.TotalCards ?? 0);
+                ShoeTotalCards: shoe?.TotalCards ?? 0,
+                SeatedPlayers: seated,
+                PhaseDeadlineUtc: null);
         }
 
         var hideHoleCard = round.Status is RoundStatus.Dealing or RoundStatus.PlayerTurn;
@@ -62,6 +67,13 @@ public sealed class GameStateMapper
             .Select(h => MapHand(round, h, playerUsernames))
             .ToList();
 
+        DateTime? phaseDeadlineUtc = round.Status switch
+        {
+            RoundStatus.Betting => round.PhaseStartedAt.Add(SessionTimeouts.BettingTimeout),
+            RoundStatus.PlayerTurn => round.PhaseStartedAt.Add(SessionTimeouts.PlayerTurnTimeout),
+            _ => null
+        };
+
         return new TableStateDto(
             TableId: table.Id,
             TableName: table.Name,
@@ -79,7 +91,9 @@ public sealed class GameStateMapper
             DealerIsBlackjack: !hideHoleCard && round.DealerIsBlackjack,
             Hands: hands,
             ShoeCardsRemaining: shoe?.CardsRemaining ?? 0,
-            ShoeTotalCards: shoe?.TotalCards ?? 0);
+            ShoeTotalCards: shoe?.TotalCards ?? 0,
+            SeatedPlayers: seated,
+            PhaseDeadlineUtc: phaseDeadlineUtc);
     }
 
     private static HandDto MapHand(

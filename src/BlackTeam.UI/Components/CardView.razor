@@ -1,19 +1,42 @@
 ﻿@using BlackTeam.Contracts.Dtos
+@using System.Globalization
+
+@{
+    var animClass = AnimateFlip
+        ? "bj-card-flip"
+        : AnimateDeal
+            ? "bj-card-deal"
+            : "";
+
+    var delayStyle = AnimateDeal && !AnimateFlip && DealDelayMs > 0
+        ? $"animation-delay: {DealDelayMs.ToString(CultureInfo.InvariantCulture)}ms;"
+        : "";
+}
+
 @if (Card.IsHidden)
 {
-    <span class="d-inline-block border rounded px-2 py-1 me-1 bg-secondary text-white fw-bold">
-        🂠 ?
-    </span>
+    <div class="bj-card bj-card-back @animClass" style="@delayStyle" title="Скрытая карта"></div>
 }
 else
 {
-    <span class="d-inline-block border rounded px-2 py-1 me-1 bg-white fw-bold @(IsRed ? "text-danger" : "text-dark")">
-        @FormatRank(Card.Rank)@FormatSuit(Card.Suit)
-    </span>
+    var colorClass = IsRed ? "text-danger" : "text-dark";
+    <div class="bj-card @colorClass @animClass" style="@delayStyle">
+        <div class="lh-1" style="font-size: 0.9rem;">
+            <div>@FormatRank(Card.Rank)</div>
+            <div>@FormatSuit(Card.Suit)</div>
+        </div>
+        <div class="text-center fs-3 lh-1">@FormatSuit(Card.Suit)</div>
+        <div class="lh-1 text-end" style="font-size: 0.9rem; transform: rotate(180deg);">
+            <div>@FormatRank(Card.Rank)</div>
+        </div>
+    </div>
 }
 
 @code {
     [Parameter, EditorRequired] public CardDto Card { get; set; } = default!;
+    [Parameter] public int DealDelayMs { get; set; }
+    [Parameter] public bool AnimateDeal { get; set; } = true;
+    [Parameter] public bool AnimateFlip { get; set; }
 
     private bool IsRed => Card.Suit is "Hearts" or "Diamonds";
 
@@ -37,10 +60,10 @@ else
         "Eight" => "8",
         "Nine" => "9",
         "Ten" => "10",
-        "Jack" => "J",
-        "Queen" => "Q",
-        "King" => "K",
-        "Ace" => "A",
+        "Jack" => "В",
+        "Queen" => "Д",
+        "King" => "К",
+        "Ace" => "Т",
         _ => rank ?? "?"
     };
 }

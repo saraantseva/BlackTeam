@@ -4,83 +4,159 @@
 @inject GameStateStore Store
 @inject NavigationManager Nav
 
-<PageTitle>Blackjack Lobby</PageTitle>
+<PageTitle>Вход и регистрация — Блэкджек</PageTitle>
 
-<h2>Blackjack Lobby</h2>
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="card-title mb-3 text-center">♠ BlackTeam Блэкджек</h3>
 
-@if (!string.IsNullOrWhiteSpace(Store.ErrorMessage))
-{
-    <div class="alert alert-danger">@Store.ErrorMessage</div>
-}
+                <ul class="nav nav-tabs nav-fill mb-4">
+                    <li class="nav-item">
+                        <button type="button" class="nav-link @(!_isRegister ? "active" : "")"
+                                @onclick="() => SwitchTab(false)">
+                            Вход
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link @(_isRegister ? "active" : "")"
+                                @onclick="() => SwitchTab(true)">
+                            Регистрация
+                        </button>
+                    </li>
+                </ul>
 
-<div class="card mb-4">
-    <div class="card-body">
-        <h5>1. Выберите игрока (для разных вкладок выберите разных игроков)</h5>
-        <div class="d-flex flex-wrap gap-2 mt-2">
-            @foreach (var p in Store.AvailablePlayers)
-            {
-                var isSelected = Store.CurrentPlayer?.Id == p.Id;
-                <button class="btn @(isSelected ? "btn-primary" : "btn-outline-primary")"
-                        @onclick="() => Store.SelectPlayer(p)">
-                    @p.Username (@p.Bankroll.ToString("0.##") $)
-                </button>
-            }
+                @if (!string.IsNullOrWhiteSpace(Store.ErrorMessage))
+                {
+                    <div class="alert alert-danger py-2">@GameLocalization.Error(Store.ErrorMessage)</div>
+                }
+
+                @if (_loading)
+                {
+                    <p class="text-center"><em>Подключение к серверу...</em></p>
+                }
+                else if (_isRegister)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Имя игрока</label>
+                        <input type="text" class="form-control" @bind="_regUsername" placeholder="Например, Player1" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" @bind="_regEmail" placeholder="player@example.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" class="form-control" @bind="_regPassword" placeholder="Минимум 4 символа" />
+                    </div>
+
+                    <button type="button" class="btn btn-success w-100" disabled="@_submitting" @onclick="RegisterAsync">
+                        Создать аккаунт (бонус 5000 $)
+                    </button>
+                }
+                else
+                {
+                    <div class="mb-3">
+                        <input type="text" class="form-control" @bind="_loginIdentifier" placeholder="Имя игрока или Email" />
+                    </div>
+                    <div class="mb-3">
+                        <input type="password" class="form-control" @bind="_loginPassword" placeholder="Пароль" />
+                    </div>
+
+                    <button type="button" class="btn btn-primary w-100 mb-3" disabled="@_submitting" @onclick="LoginAsync">
+                        Войти
+                    </button>
+
+
+                }
+            </div>
         </div>
     </div>
 </div>
 
-<h5>2. Доступные столы</h5>
-@if (Store.LobbyTables.Count == 0)
-{
-    <p><em>Загрузка столов...</em></p>
-}
-else
-{
-    <div class="row g-3">
-        @foreach (var table in Store.LobbyTables)
-        {
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">@table.Name</h5>
-                        <p class="card-text mb-1">
-                            Вариант: <b>@table.Variant</b> | Колод: <b>@table.DeckCount</b>
-                        </p>
-                        <p class="card-text mb-1">
-                            Ставки: <b>@table.MinBet – @table.MaxBet $</b>
-                        </p>
-                        <p class="card-text mb-3">
-                            Игроков за столом: <b>@table.PlayersCount</b> |
-                            Статус: <b>@(table.CurrentRoundStatus ?? "Waiting")</b>
-                        </p>
-                        <button class="btn btn-success"
-                                disabled="@(Store.CurrentPlayer is null)"
-                                @onclick="() => EnterTableAsync(table.Id)">
-                            Войти за стол
-                        </button>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
-
 @code {
+    private bool _loading = true;
+    private bool _submitting;
+    private bool _isRegister;
+
+    private string _loginIdentifier = string.Empty;
+    private string _loginPassword = string.Empty;
+
+    private string _regUsername = string.Empty;
+    private string _regEmail = string.Empty;
+    private string _regPassword = string.Empty;
+
     protected override async Task OnInitializedAsync()
     {
-        Store.OnChange += StateHasChanged;
-        await Client.LoadLobbyAsync();
+        Store.OnChange += HandleStoreChanged;
+
+        try
+        {
+            if (await Client.TryRestoreSessionAsync())
+            {
+                Nav.NavigateTo("/lobby");
+                return;
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
-    private async Task EnterTableAsync(Guid tableId)
+    private void SwitchTab(bool register)
     {
-        if (Store.CurrentPlayer is null) return;
-        await Client.JoinTableAsync(tableId, Store.CurrentPlayer.Id);
-        Nav.NavigateTo($"/table/{tableId}");
+        _isRegister = register;
+        Store.SetError(null);
     }
+
+    private async Task LoginAsync()
+    {
+        _submitting = true;
+        try
+        {
+            if (await Client.LoginAsync(_loginIdentifier, _loginPassword))
+                Nav.NavigateTo("/lobby");
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task QuickLoginAsync(string username, string password)
+    {
+        _submitting = true;
+        try
+        {
+            if (await Client.LoginAsync(username, password))
+                Nav.NavigateTo("/lobby");
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task RegisterAsync()
+    {
+        _submitting = true;
+        try
+        {
+            if (await Client.RegisterAsync(_regUsername, _regEmail, _regPassword))
+                Nav.NavigateTo("/lobby");
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private void HandleStoreChanged() => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose()
     {
-        Store.OnChange -= StateHasChanged;
+        Store.OnChange -= HandleStoreChanged;
     }
 }

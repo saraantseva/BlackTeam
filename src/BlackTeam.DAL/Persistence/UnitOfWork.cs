@@ -10,33 +10,19 @@ public sealed class UnitOfWork : IUnitOfWork
 
     public IPlayerRepository Players { get; }
     public IGameTableRepository Tables { get; }
-    public IShoeRepository Shoes { get; }
-    public IGameRoundRepository Rounds { get; }
-    public IHandRepository Hands { get; }
-    public IBetRepository Bets { get; }
 
     public UnitOfWork(
         BlackjackDbContext dbContext,
         IPlayerRepository players,
-        IGameTableRepository tables,
-        IShoeRepository shoes,
-        IGameRoundRepository rounds,
-        IHandRepository hands,
-        IBetRepository bets)
+        IGameTableRepository tables)
     {
         _dbContext = dbContext;
         Players = players;
         Tables = tables;
-        Shoes = shoes;
-        Rounds = rounds;
-        Hands = hands;
-        Bets = bets;
     }
 
     public async Task<int> SaveChangesAsync(CancellationToken ct = default)
-    {
-        return await _dbContext.SaveChangesAsync(ct);
-    }
+        => await _dbContext.SaveChangesAsync(ct);
 
     public async Task BeginTransactionAsync(CancellationToken ct = default)
     {
@@ -50,9 +36,7 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             await _dbContext.SaveChangesAsync(ct);
             if (_currentTransaction != null)
-            {
                 await _currentTransaction.CommitAsync(ct);
-            }
         }
         finally
         {
@@ -69,9 +53,7 @@ public sealed class UnitOfWork : IUnitOfWork
         try
         {
             if (_currentTransaction != null)
-            {
                 await _currentTransaction.RollbackAsync(ct);
-            }
         }
         finally
         {
@@ -86,9 +68,7 @@ public sealed class UnitOfWork : IUnitOfWork
     public async ValueTask DisposeAsync()
     {
         if (_currentTransaction != null)
-        {
             await _currentTransaction.DisposeAsync();
-        }
         await _dbContext.DisposeAsync();
     }
 }

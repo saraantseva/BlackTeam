@@ -1,16 +1,70 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@implements IDisposable
+@inject GameStateStore Store
+@inject GameClientService Client
+@inject NavigationManager Nav
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+<div class="min-vh-100 d-flex flex-column bg-body-tertiary">
+    <nav class="navbar navbar-expand navbar-dark bg-dark px-4 shadow-sm">
+        <span class="navbar-brand fw-bold">
+            ♠ BlackTeam Блэкджек
+        </span>
 
-        <article class="content px-4">
-            @Body
-        </article>
+        @if (Store.CurrentPlayer is not null)
+        {
+            <div class="navbar-nav me-auto">
+                <a class="nav-link text-light" href="/lobby">Лобби столов</a>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 text-light">
+                <div>
+                    <span class="text-secondary small">Игрок:</span>
+                    <span class="fw-semibold ms-1">@Store.CurrentPlayer.Username</span>
+                </div>
+
+                <span class="badge bg-success fs-6 px-3 py-2">
+                    @Store.CurrentPlayer.Bankroll.ToString("0.##") $
+                </span>
+
+                <button class="btn btn-sm btn-outline-light" @onclick="SwitchPlayerAsync">
+                    Сменить игрока
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="ms-auto text-secondary small">
+                Игрок не выбран
+            </div>
+        }
+    </nav>
+
+    <main class="container py-4 flex-grow-1">
+        @Body
     </main>
 </div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Store.OnChange += HandleStoreChanged;
+    }
+
+    private void HandleStoreChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task SwitchPlayerAsync()
+    {
+        if (Store.CurrentPlayer is not null && Store.CurrentTable is not null)
+        {
+            await Client.LeaveTableAsync(Store.CurrentTable.TableId, Store.CurrentPlayer.Id);
+        }
+
+        await Client.ClearPlayerSessionAsync();
+        Nav.NavigateTo("/");
+    }
+
+    public void Dispose()
+    {
+        Store.OnChange -= HandleStoreChanged;
+    }
+}
