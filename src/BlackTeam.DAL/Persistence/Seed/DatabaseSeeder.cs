@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 
 namespace BlackTeam.DAL.Persistence.Seed;
 
-public static class DatabaseSeeder
+internal static class DatabaseSeeder
 {
     public static async Task SeedAsync(BlackjackDbContext db, CancellationToken ct = default)
     {
@@ -13,7 +13,6 @@ public static class DatabaseSeeder
         {
             var classicConfig = new TableConfiguration(
                 name: "Classic 6-Deck",
-                variant: GameVariant.American,
                 deckCount: 6,
                 minBet: 10m,
                 maxBet: 1000m,
@@ -26,7 +25,6 @@ public static class DatabaseSeeder
 
             var vipConfig = new TableConfiguration(
                 name: "VIP High Roller",
-                variant: GameVariant.American,
                 deckCount: 8,
                 minBet: 100m,
                 maxBet: 10000m,

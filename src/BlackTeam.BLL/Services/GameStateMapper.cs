@@ -2,7 +2,8 @@
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.Contracts.Statuses;
 using BlackTeam.DAL.Entities;
-using BlackTeam.DAL.Enums;
+using BlackTeam.DAL.Entities2;
+using BlackTeam.DAL.Enums2;
 
 namespace BlackTeam.BLL.Services;
 

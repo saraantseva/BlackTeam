@@ -2,7 +2,7 @@
 
 namespace BlackTeam.DAL.Services;
 
-public sealed class RandomProvider : IRandomProvider
+internal sealed class RandomProvider : IRandomProvider
 {
     public int GenerateSeed()
     {

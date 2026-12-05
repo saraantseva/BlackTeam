@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.BLL.Abstractions;
+﻿namespace BlackTeam.DAL.Abstractions;
 
 public interface IUnitOfWork : IAsyncDisposable
 {

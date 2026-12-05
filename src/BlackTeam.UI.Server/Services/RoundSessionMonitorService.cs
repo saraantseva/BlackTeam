@@ -2,7 +2,7 @@
 using BlackTeam.BLL.Commands;
 using BlackTeam.BLL.Commands.HandleRoundTimeout;
 using BlackTeam.Contracts;
-using BlackTeam.DAL.Enums;
+using BlackTeam.DAL.Enums2;
 using MediatR;
 
 namespace BlackTeam.UI.Server.Services;

@@ -1,5 +1,6 @@
 ﻿using BlackTeam.DAL.Abstractions.Services;
 using BlackTeam.DAL.Entities;
+using BlackTeam.DAL.Entities2;
 
 namespace BlackTeam.BLL.Services;
 

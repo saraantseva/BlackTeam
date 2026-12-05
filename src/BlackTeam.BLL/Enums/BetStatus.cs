@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.DAL.Enums;
+﻿namespace BlackTeam.BLL.Enums;
 
 public enum BetStatus
 {

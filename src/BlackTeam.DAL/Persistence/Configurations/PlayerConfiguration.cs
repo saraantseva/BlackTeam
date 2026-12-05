@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BlackTeam.DAL.Persistence.Configurations;
 
-public sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
+internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
 {
     public void Configure(EntityTypeBuilder<Player> builder)
     {

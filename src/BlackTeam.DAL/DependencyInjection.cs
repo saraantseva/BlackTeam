@@ -1,7 +1,7 @@
-﻿using BlackTeam.BLL.Abstractions;
-using BlackTeam.BLL.Abstractions.Services;
+﻿using BlackTeam.DAL.Abstractions;
 using BlackTeam.DAL.Abstractions.Services;
 using BlackTeam.DAL.Persistence;
+using BlackTeam.DAL.Persistence.Seed;
 using BlackTeam.DAL.Repositories;
 using BlackTeam.DAL.Services;
 using Microsoft.EntityFrameworkCore;
@@ -21,14 +21,19 @@ public static class DependencyInjection
 
         services.AddScoped<IPlayerRepository, PlayerRepository>();
         services.AddScoped<IGameTableRepository, GameTableRepository>();
-
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddMemoryCache();
-        services.AddSingleton<ICacheService, MemoryCacheService>();
         services.AddSingleton<IDistributedLockService, InMemoryLockService>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
 
         return services;
+    }
+
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BlackjackDbContext>();
+        await db.Database.MigrateAsync(ct);
+        await DatabaseSeeder.SeedAsync(db, ct);
     }
 }

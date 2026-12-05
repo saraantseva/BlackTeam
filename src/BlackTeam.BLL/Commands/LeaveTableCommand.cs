@@ -1,10 +1,11 @@
-﻿using BlackTeam.BLL.Abstractions;
-using BlackTeam.BLL.Abstractions.Messaging;
+﻿using BlackTeam.BLL.Abstractions.Messaging;
 using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Queries;
 using BlackTeam.BLL.Services;
-using BlackTeam.DAL.Entities;
+using BlackTeam.DAL.Abstractions;
+using BlackTeam.DAL.Entities2;
 using BlackTeam.DAL.Enums;
+using BlackTeam.DAL.Enums2;
 using BlackTeam.DAL.Specifications;
 using MediatR;
 

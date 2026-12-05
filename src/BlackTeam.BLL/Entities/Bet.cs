@@ -1,6 +1,6 @@
-﻿using BlackTeam.DAL.Enums;
+﻿using BlackTeam.BLL.Enums;
 
-namespace BlackTeam.DAL.Entities;
+namespace BlackTeam.BLL.Entities;
 
 public sealed class Bet
 {

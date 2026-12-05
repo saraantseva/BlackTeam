@@ -1,7 +1,8 @@
-﻿using BlackTeam.DAL.Enums;
+﻿using BlackTeam.DAL.Entities;
+using BlackTeam.DAL.Enums2;
 using BlackTeam.DAL.States;
 
-namespace BlackTeam.DAL.Entities;
+namespace BlackTeam.BLL.Entities;
 
 public sealed class GameRound
 {

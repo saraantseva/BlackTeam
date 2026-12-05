@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.BLL.Abstractions.Services;
+﻿namespace BlackTeam.DAL.Abstractions.Services;
 
 public interface IDistributedLockService
 {

@@ -1,5 +1,5 @@
-﻿using BlackTeam.BLL.Abstractions;
-using BlackTeam.Contracts.Dtos;
+﻿using BlackTeam.Contracts.Dtos;
+using BlackTeam.DAL.Abstractions;
 using MediatR;
 
 namespace BlackTeam.BLL.Queries;

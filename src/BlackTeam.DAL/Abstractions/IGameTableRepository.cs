@@ -1,8 +1,9 @@
-﻿using Ardalis.Specification;
-using BlackTeam.DAL.Entities;
+﻿using BlackTeam.DAL.Entities;
 
-namespace BlackTeam.BLL.Abstractions;
+namespace BlackTeam.DAL.Abstractions;
 
-public interface IGameTableRepository : IRepositoryBase<GameTable>
+public interface IGameTableRepository
 {
+    Task<GameTable?> GetWithConfigurationAsync(Guid tableId, CancellationToken ct = default);
+    Task<IReadOnlyList<GameTable>> GetActiveWithConfigurationAsync(CancellationToken ct = default);
 }

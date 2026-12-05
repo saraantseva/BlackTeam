@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BlackTeam.DAL.Persistence;
 
-public sealed class BlackjackDbContext : DbContext
+internal sealed class BlackjackDbContext : DbContext
 {
     public DbSet<Player> Players => Set<Player>();
     public DbSet<GameTable> GameTables => Set<GameTable>();

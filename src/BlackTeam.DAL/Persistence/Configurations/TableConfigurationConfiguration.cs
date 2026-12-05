@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BlackTeam.DAL.Persistence.Configurations;
 
-public sealed class TableConfigurationConfiguration : IEntityTypeConfiguration<TableConfiguration>
+internal sealed class TableConfigurationConfiguration : IEntityTypeConfiguration<TableConfiguration>
 {
     public void Configure(EntityTypeBuilder<TableConfiguration> builder)
     {

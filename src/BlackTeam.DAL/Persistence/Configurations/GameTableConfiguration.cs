@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BlackTeam.DAL.Persistence.Configurations;
 
-public sealed class GameTableConfiguration : IEntityTypeConfiguration<GameTable>
+internal sealed class GameTableConfiguration : IEntityTypeConfiguration<GameTable>
 {
     public void Configure(EntityTypeBuilder<GameTable> builder)
     {

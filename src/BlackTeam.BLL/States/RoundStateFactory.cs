@@ -1,6 +1,6 @@
-﻿using BlackTeam.DAL.Enums;
+﻿using BlackTeam.BLL.Enums;
 
-namespace BlackTeam.DAL.States;
+namespace BlackTeam.BLL.States;
 
 public static class RoundStateFactory
 {

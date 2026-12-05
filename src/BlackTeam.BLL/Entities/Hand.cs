@@ -1,6 +1,7 @@
 ﻿using BlackTeam.DAL.Enums;
+using BlackTeam.DAL.Enums2;
 
-namespace BlackTeam.DAL.Entities;
+namespace BlackTeam.BLL.Entities;
 
 public sealed class Hand
 {

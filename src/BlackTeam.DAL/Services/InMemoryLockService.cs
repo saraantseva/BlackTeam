@@ -1,9 +1,9 @@
-﻿using BlackTeam.BLL.Abstractions.Services;
+﻿using BlackTeam.DAL.Abstractions.Services;
 using System.Collections.Concurrent;
 
 namespace BlackTeam.DAL.Services;
 
-public sealed class InMemoryLockService : IDistributedLockService
+internal sealed class InMemoryLockService : IDistributedLockService
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 

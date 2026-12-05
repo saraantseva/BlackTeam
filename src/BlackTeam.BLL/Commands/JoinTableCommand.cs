@@ -1,9 +1,9 @@
-﻿using BlackTeam.BLL.Abstractions;
-using BlackTeam.BLL.Abstractions.Messaging;
+﻿using BlackTeam.BLL.Abstractions.Messaging;
 using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Queries;
 using BlackTeam.BLL.Services;
 using BlackTeam.Contracts.Dtos;
+using BlackTeam.DAL.Abstractions;
 using BlackTeam.DAL.Specifications;
 using MediatR;
 

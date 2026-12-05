@@ -1,74 +1,72 @@
-﻿using BlackTeam.BLL.Abstractions;
+﻿using BlackTeam.DAL.Abstractions;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BlackTeam.DAL.Persistence;
 
-public sealed class UnitOfWork : IUnitOfWork
+internal sealed class UnitOfWork(
+    BlackjackDbContext dbContext,
+    IPlayerRepository players,
+    IGameTableRepository tables) : IUnitOfWork
 {
-    private readonly BlackjackDbContext _dbContext;
     private IDbContextTransaction? _currentTransaction;
 
-    public IPlayerRepository Players { get; }
-    public IGameTableRepository Tables { get; }
+    public IPlayerRepository Players { get; } = players;
+    public IGameTableRepository Tables { get; } = tables;
 
-    public UnitOfWork(
-        BlackjackDbContext dbContext,
-        IPlayerRepository players,
-        IGameTableRepository tables)
-    {
-        _dbContext = dbContext;
-        Players = players;
-        Tables = tables;
-    }
-
-    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
-        => await _dbContext.SaveChangesAsync(ct);
+    public Task<int> SaveChangesAsync(CancellationToken ct = default)
+        => dbContext.SaveChangesAsync(ct);
 
     public async Task BeginTransactionAsync(CancellationToken ct = default)
     {
-        if (_currentTransaction != null) return;
-        _currentTransaction = await _dbContext.Database.BeginTransactionAsync(ct);
+        if (_currentTransaction is not null) return;
+        _currentTransaction = await dbContext.Database.BeginTransactionAsync(ct);
     }
 
     public async Task CommitAsync(CancellationToken ct = default)
     {
+        if (_currentTransaction is null)
+        {
+            await dbContext.SaveChangesAsync(ct);
+            return;
+        }
+
         try
         {
-            await _dbContext.SaveChangesAsync(ct);
-            if (_currentTransaction != null)
-                await _currentTransaction.CommitAsync(ct);
+            await dbContext.SaveChangesAsync(ct);
+            await _currentTransaction.CommitAsync(ct);
+        }
+        catch
+        {
+            await _currentTransaction.RollbackAsync(ct);
+            throw;
         }
         finally
         {
-            if (_currentTransaction != null)
-            {
-                await _currentTransaction.DisposeAsync();
-                _currentTransaction = null;
-            }
+            await _currentTransaction.DisposeAsync();
+            _currentTransaction = null;
         }
     }
 
     public async Task RollbackAsync(CancellationToken ct = default)
     {
+        if (_currentTransaction is null) return;
+
         try
         {
-            if (_currentTransaction != null)
-                await _currentTransaction.RollbackAsync(ct);
+            await _currentTransaction.RollbackAsync(ct);
         }
         finally
         {
-            if (_currentTransaction != null)
-            {
-                await _currentTransaction.DisposeAsync();
-                _currentTransaction = null;
-            }
+            await _currentTransaction.DisposeAsync();
+            _currentTransaction = null;
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_currentTransaction != null)
+        if (_currentTransaction is not null)
             await _currentTransaction.DisposeAsync();
-        await _dbContext.DisposeAsync();
+
+        await dbContext.DisposeAsync();
     }
 }

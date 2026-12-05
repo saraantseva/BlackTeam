@@ -1,4 +1,4 @@
-﻿using BlackTeam.BLL.Abstractions.Services;
+﻿using BlackTeam.DAL.Abstractions.Services;
 
 namespace BlackTeam.BLL.Services;
 

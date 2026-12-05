@@ -1,7 +1,7 @@
-﻿using BlackTeam.DAL.Entities;
-using BlackTeam.DAL.Enums;
+﻿using BlackTeam.BLL.Entities;
+using BlackTeam.BLL.Enums;
 
-namespace BlackTeam.DAL.States;
+namespace BlackTeam.BLL.States;
 
 public sealed class CancelledState : RoundState
 {

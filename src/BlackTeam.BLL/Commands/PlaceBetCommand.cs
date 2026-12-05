@@ -1,7 +1,7 @@
-﻿using BlackTeam.BLL.Abstractions;
-using BlackTeam.BLL.Abstractions.Services;
+﻿using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Services;
-using BlackTeam.DAL.Enums;
+using BlackTeam.DAL.Abstractions;
+using BlackTeam.DAL.Enums2;
 using BlackTeam.DAL.Specifications;
 using MediatR;
 
