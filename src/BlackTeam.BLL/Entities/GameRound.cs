@@ -1,11 +1,14 @@
-﻿using BlackTeam.DAL.Entities;
-using BlackTeam.DAL.Enums2;
-using BlackTeam.DAL.States;
+﻿using BlackTeam.BLL.Enums;
+using BlackTeam.BLL.States;
+using BlackTeam.DAL.Entities;
 
 namespace BlackTeam.BLL.Entities;
 
 public sealed class GameRound
 {
+    public void ForfeitPlayerHands(Guid playerId)
+        => Transition(_state.ForfeitPlayerHands(this, playerId));
+
     private RoundState _state = new WaitingState();
 
     public Guid Id { get; private set; }
@@ -116,4 +119,21 @@ public sealed class GameRound
         while (sum > 21 && aces > 0) { sum -= 10; aces--; }
         return aces > 0 && sum <= 21;
     }
+
+    public GameRound Clone() => new()
+    {
+        Id = Id,
+        TableId = TableId,
+        ShoeId = ShoeId,
+        ConfigurationId = ConfigurationId,
+        RoundNumber = RoundNumber,
+        Configuration = Configuration,
+        _state = RoundStateFactory.Create(Status),
+        Hands = Hands.Select(h => h.Clone()).ToList(),
+        DealerCards = new List<Card>(DealerCards),
+        ActiveHandId = ActiveHandId,
+        StartedAt = StartedAt,
+        PhaseStartedAt = PhaseStartedAt,
+        CompletedAt = CompletedAt
+    };
 }

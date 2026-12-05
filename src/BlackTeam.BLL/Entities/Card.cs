@@ -1,4 +1,4 @@
-﻿using BlackTeam.DAL.Enums2;
+﻿using BlackTeam.BLL.Enums;
 
 namespace BlackTeam.BLL.Entities;
 

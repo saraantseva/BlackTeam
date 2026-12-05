@@ -14,9 +14,6 @@ internal sealed class TableConfigurationConfiguration : IEntityTypeConfiguration
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(x => x.Variant)
-            .HasConversion<string>();
-
         builder.Property(x => x.MinBet).HasPrecision(18, 2);
         builder.Property(x => x.MaxBet).HasPrecision(18, 2);
         builder.Property(x => x.BlackjackPayout).HasPrecision(5, 2);

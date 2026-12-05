@@ -1,5 +1,4 @@
-﻿using BlackTeam.DAL.Enums;
-using BlackTeam.DAL.Enums2;
+﻿using BlackTeam.BLL.Enums;
 
 namespace BlackTeam.BLL.Entities;
 
@@ -107,4 +106,22 @@ public sealed class Hand
     public void MarkBlackjack() => Status = HandStatus.Blackjack;
     public void MarkSurrendered() => Status = HandStatus.Surrendered;
     public void MarkSettled() => Status = HandStatus.Settled;
+
+    public Hand Clone()
+    {
+        var copy = new Hand
+        {
+            Id = Id,
+            RoundId = RoundId,
+            PlayerId = PlayerId,
+            SeatIndex = SeatIndex,
+            HandIndex = HandIndex,
+            ParentHandId = ParentHandId,
+            Status = Status,
+            IsDoubled = IsDoubled
+        };
+        copy._cards.AddRange(_cards);
+        copy._bets.AddRange(_bets.Select(b => b.Clone()));
+        return copy;
+    }
 }

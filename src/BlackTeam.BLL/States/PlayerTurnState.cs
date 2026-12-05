@@ -5,6 +5,31 @@ namespace BlackTeam.BLL.States;
 
 public sealed class PlayerTurnState : RoundState
 {
+    public override RoundState ForfeitPlayerHands(GameRound round, Guid playerId)
+    {
+        var activeHands = round.Hands
+            .Where(h => h.PlayerId == playerId && h.Status == HandStatus.Active)
+            .ToList();
+
+        if (activeHands.Count == 0)
+            return this;
+
+        var currentActiveId = round.ActiveHandId;
+
+        foreach (var hand in activeHands)
+        {
+            if (hand.Id != currentActiveId)
+                hand.MarkStood();
+        }
+
+        if (currentActiveId.HasValue && activeHands.Any(h => h.Id == currentActiveId.Value))
+        {
+            round.ActiveHand!.MarkStood();
+            return Advance(round);
+        }
+
+        return this;
+    }
     public override RoundStatus Status => RoundStatus.PlayerTurn;
 
     public override RoundState Hit(GameRound round, Func<Card> draw)

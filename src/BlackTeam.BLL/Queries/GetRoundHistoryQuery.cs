@@ -1,8 +1,7 @@
 ﻿using BlackTeam.BLL.Abstractions.Services;
-using BlackTeam.BLL.Services;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
-using BlackTeam.DAL.Specifications;
 using MediatR;
 
 namespace BlackTeam.BLL.Queries;
@@ -16,11 +15,10 @@ public sealed class GetRoundHistoryQueryHandler(
 {
     public async Task<IReadOnlyList<TableStateDto>> Handle(GetRoundHistoryQuery query, CancellationToken ct = default)
     {
-        var table = await uow.Tables.FirstOrDefaultAsync(
-            new TableWithConfigurationSpec(query.TableId, asNoTracking: true), ct)
+        var table = await uow.Tables.GetWithConfigurationAsync(query.TableId, ct)
             ?? throw new InvalidOperationException("Table not found.");
 
-        var rounds = sessionStore.Get(query.TableId)?.CompletedRounds.Take(query.Take).ToList() ?? [];
+        var rounds = sessionStore.Get(query.TableId)?.GetCompletedRoundsSnapshot(query.Take) ?? [];
         if (rounds.Count == 0)
             return [];
 
@@ -30,13 +28,9 @@ public sealed class GetRoundHistoryQueryHandler(
             .Distinct()
             .ToList();
 
-        var usernames = new Dictionary<Guid, string>();
-        if (playerIds.Count > 0)
-        {
-            var players = await uow.Players.ListAsync(new PlayersByIdsSpec(playerIds), ct);
-            foreach (var p in players)
-                usernames[p.Id] = p.Username;
-        }
+        var players = await uow.Players.GetByIdsAsync(playerIds, asNoTracking: true, ct);
+        var usernames = players.ToDictionary(p => p.Id, p => p.Username);
+        
 
         return rounds
             .Select(r => mapper.Map(table, r, shoe: null, usernames))

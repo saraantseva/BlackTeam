@@ -466,9 +466,9 @@
 /* Панель управления раундом и ставок над столом */
 .bj-control-panel {
     position: fixed;
-    bottom: 10px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 12px;
+    left: 16px; 
+    right: 16px; 
     z-index: 1000;
     background: linear-gradient(90deg, rgba(32, 7, 14, 0.92) 0%, rgba(12, 35, 22, 0.92) 100%);
     backdrop-filter: blur(8px);
@@ -594,6 +594,10 @@
 }
 
 .bj-lobby-card .text-muted {
+    color: rgba(248, 235, 210, 0.72) !important;
+}
+
+.bj-muted {
     color: rgba(248, 235, 210, 0.72) !important;
 }
 

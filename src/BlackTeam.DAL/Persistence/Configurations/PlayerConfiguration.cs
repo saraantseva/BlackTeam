@@ -16,5 +16,6 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
 
         builder.HasIndex(x => x.Username).IsUnique();
         builder.HasIndex(x => x.Email).IsUnique();
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 }

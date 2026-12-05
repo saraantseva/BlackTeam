@@ -72,4 +72,17 @@ public sealed class Bet
         Payout = Amount;
         SettledAt = DateTime.UtcNow;
     }
+
+    public Bet Clone() => new()
+    {
+        Id = Id,
+        HandId = HandId,
+        PlayerId = PlayerId,
+        Type = Type,
+        Status = Status,
+        Amount = Amount,
+        Payout = Payout,
+        PlacedAt = PlacedAt,
+        SettledAt = SettledAt
+    };
 }

@@ -16,8 +16,15 @@
 else if (Store.CurrentPlayer is null)
 {
     <div class="alert alert-warning">
-        Сначала выберите игрока. <a href="/" class="alert-link">Перейти к выбору игрока</a>.
+        Сначала войдите в аккаунт. <a href="/" class="alert-link">Перейти ко входу</a>.
     </div>
+}
+else if (_joinFailed)
+{
+    <div class="alert alert-danger">
+        @GameLocalization.Error(Store.ErrorMessage ?? "Не удалось подключиться к столу.")
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="/lobby">← Вернуться в лобби</a>
 }
 else if (Store.CurrentTable is null)
 {
@@ -43,7 +50,7 @@ else
                 }
             </small>
         </div>
-        <button class="btn btn-sm btn-outline-secondary" @onclick="LeaveToLobbyAsync">
+        <button class="btn btn-sm btn-outline-secondary" disabled="@_busy" @onclick="LeaveToLobbyAsync">
             ← Вернуться в лобби
         </button>
     </div>
@@ -118,8 +125,6 @@ else
                 var isDisconnected = seat.Status == SeatStatuses.Disconnected;
                 var hasActiveTurn = state.Status == RoundStatuses.PlayerTurn &&
                                     seat.Hands.Any(h => h.Id == state.ActiveHandId);
-                var seatTotalBet = seat.Hands.Sum(h => h.Bets.Sum(b => b.Amount));
-                var chips = DecomposeChips(seatTotalBet);
 
                 <div class="bj-seat-slot"
                      style="left: @(seat.LeftPct.ToString("0.##", CultureInfo.InvariantCulture))%; top: @(seat.TopPct.ToString("0.##", CultureInfo.InvariantCulture))%;">
@@ -156,6 +161,7 @@ else
                             var isHandTurn = state.Status == RoundStatuses.PlayerTurn && state.ActiveHandId == hand.Id;
                             var handBet = hand.Bets.Sum(b => b.Amount);
                             var handPayout = hand.Bets.Sum(b => b.Payout ?? 0m);
+                            var handChips = DecomposeChips(handBet);
 
                             <div class="@(seat.Hands.Count > 1 ? "border-top border-light border-opacity-25 pt-2 mt-2" : "")">
                                 <div class="d-flex align-items-center justify-content-between gap-2">
@@ -168,7 +174,7 @@ else
 
                                     <div class="bj-chips-wrap">
                                         <div class="bj-chip-stack" title="Ставка: @handBet.ToString("0.##") $">
-                                            @foreach (var cssClass in chips)
+                                            @foreach (var cssClass in handChips)
                                             {
                                                 <div class="bj-chip-disc @cssClass"></div>
                                             }
@@ -203,26 +209,28 @@ else
                                     var roundId = state.RoundId.Value;
                                     <div class="d-flex flex-wrap justify-content-center gap-1 mt-2 pt-2 border-top border-light border-opacity-25">
                                         <button class="btn btn-sm btn-primary py-0 px-2"
-                                                @onclick="() => Client.HitAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                                disabled="@_busy"
+                                                @onclick="() => RunActionAsync(() => Client.HitAsync(state.TableId, roundId, hand.Id))">
                                             Взять
                                         </button>
                                         <button class="btn btn-sm btn-light py-0 px-2"
-                                                @onclick="() => Client.StandAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                                disabled="@_busy"
+                                                @onclick="() => RunActionAsync(() => Client.StandAsync(state.TableId, roundId, hand.Id))">
                                             Хватит
                                         </button>
                                         <button class="btn btn-sm btn-warning py-0 px-2"
-                                                disabled="@(!hand.CanDouble)"
-                                                @onclick="() => Client.DoubleAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                                disabled="@(_busy || !hand.CanDouble)"
+                                                @onclick="() => RunActionAsync(() => Client.DoubleAsync(state.TableId, roundId, hand.Id))">
                                             x2
                                         </button>
                                         <button class="btn btn-sm btn-info py-0 px-2"
-                                                disabled="@(!hand.CanSplit)"
-                                                @onclick="() => Client.SplitAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                                disabled="@(_busy || !hand.CanSplit)"
+                                                @onclick="() => RunActionAsync(() => Client.SplitAsync(state.TableId, roundId, hand.Id))">
                                             Сплит
                                         </button>
                                         <button class="btn btn-sm btn-danger py-0 px-2"
-                                                disabled="@(!hand.CanSurrender)"
-                                                @onclick="() => Client.SurrenderAsync(state.TableId, roundId, me.Id, hand.Id)">
+                                                disabled="@(_busy || !hand.CanSurrender)"
+                                                @onclick="() => RunActionAsync(() => Client.SurrenderAsync(state.TableId, roundId, hand.Id))">
                                             Сдаться
                                         </button>
                                     </div>
@@ -235,17 +243,18 @@ else
         </div>
     </div>
 
-    <div class="card bj-control-panel mb-3">
+    <div class="card bj-control-panel">
         <div class="card-body py-2 d-flex flex-wrap justify-content-center align-items-center gap-2">
             @if (state.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
             {
-                <button class="btn btn-primary btn-sm" @onclick="() => Client.StartRoundAsync(state.TableId)">
+                <button class="btn btn-primary btn-sm"
+                        disabled="@_busy"
+                        @onclick="() => RunActionAsync(() => Client.StartRoundAsync(state.TableId))">
                     Начать новый раунд
                 </button>
             }
             else if (state.Status == RoundStatuses.Betting && state.RoundId.HasValue)
             {
-                var roundId = state.RoundId.Value;
                 var alreadyBet = state.Hands.Any(h => h.PlayerId == me.Id);
 
                 @if (!alreadyBet)
@@ -255,18 +264,18 @@ else
                            min="@state.MinBet" max="@state.MaxBet" @bind="_betAmount" />
 
                     <div class="btn-group btn-group-sm">
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet, state.MaxBet)">Min</button>
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 2, state.MaxBet)">x2</button>
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 5, state.MaxBet)">x5</button>
+                        <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="() => SetBet(state.MinBet, state.MaxBet)">Min</button>
+                        <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="() => SetBet(state.MinBet * 2, state.MaxBet)">x2</button>
+                        <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="() => SetBet(state.MinBet * 5, state.MaxBet)">x5</button>
                     </div>
 
-                    <button class="btn btn-success btn-sm" @onclick="PlaceMyBetAsync">
+                    <button class="btn btn-success btn-sm" disabled="@_busy" @onclick="PlaceMyBetAsync">
                         Поставить фишки
                     </button>
                 }
                 else
                 {
-                    <span class="text-success fw-bold small me-2">
+                    <span class="text-label fw-bold small me-2">
                         Ставка принята — ожидание остальных игроков...
                     </span>
                 }
@@ -276,7 +285,7 @@ else
                 var activeHand = state.Hands.FirstOrDefault(h => h.Id == state.ActiveHandId);
                 if (activeHand is not null)
                 {
-                    <span class="small">
+                    <span class="small text-label">
                         Сейчас ходит: <b>@activeHand.PlayerUsername</b>
                         @if (activeHand.PlayerId == me.Id)
                         {
@@ -287,16 +296,19 @@ else
             }
         </div>
     </div>
-
 }
 
 @code {
     [Parameter] public Guid TableId { get; set; }
 
     private bool _initializing = true;
+    private bool _joinFailed;
+    private bool _busy;
+    private bool _disposed;
     private decimal _betAmount = 50m;
     private int? _lastShoeRemaining;
     private bool _shoeAnimating;
+    private int _shoeAnimVersion;
     private Timer? _countdownTimer;
 
     private sealed record PositionedSeat(
@@ -314,7 +326,7 @@ else
 
         _countdownTimer = new Timer(_ =>
         {
-            if (Store.CurrentTable?.PhaseDeadlineUtc is not null)
+            if (!_disposed && Store.CurrentTable?.PhaseDeadlineUtc is not null)
             {
                 _ = InvokeAsync(StateHasChanged);
             }
@@ -341,7 +353,11 @@ else
 
         if (Store.CurrentTable is null || Store.CurrentTable.TableId != TableId)
         {
-            await Client.JoinTableAsync(TableId, Store.CurrentPlayer.Id);
+            if (!await Client.JoinTableAsync(TableId))
+            {
+                _joinFailed = true;
+                return;
+            }
         }
 
         if (Store.CurrentTable is not null)
@@ -353,6 +369,8 @@ else
 
     private void HandleStoreChanged()
     {
+        if (_disposed) return;
+
         var currentRemaining = Store.CurrentTable?.ShoeCardsRemaining;
         if (currentRemaining.HasValue && _lastShoeRemaining.HasValue && currentRemaining.Value < _lastShoeRemaining.Value)
         {
@@ -365,11 +383,32 @@ else
 
     private async Task TriggerShoeAnimationAsync()
     {
+        var version = ++_shoeAnimVersion;
         _shoeAnimating = true;
         await InvokeAsync(StateHasChanged);
+
         await Task.Delay(450);
-        _shoeAnimating = false;
-        await InvokeAsync(StateHasChanged);
+
+        if (!_disposed && version == _shoeAnimVersion)
+        {
+            _shoeAnimating = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RunActionAsync(Func<Task> action)
+    {
+        if (_busy) return;
+
+        _busy = true;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private static List<PositionedSeat> BuildPositionedSeats(TableStateDto state, Guid myPlayerId)
@@ -487,27 +526,23 @@ else
     private void SetBet(decimal amount, decimal maxBet)
         => _betAmount = Math.Min(amount, maxBet);
 
-    private async Task PlaceMyBetAsync()
+    private Task PlaceMyBetAsync()
     {
         var state = Store.CurrentTable;
-        var me = Store.CurrentPlayer;
-        if (state?.RoundId is null || me is null) return;
+        if (state?.RoundId is null) return Task.CompletedTask;
 
-        var mySeat = state.SeatedPlayers.FirstOrDefault(s => s.PlayerId == me.Id);
-        await Client.PlaceBetAsync(state.TableId, state.RoundId.Value, me.Id, mySeat?.SeatIndex ?? 0, _betAmount);
+        return RunActionAsync(() => Client.PlaceBetAsync(state.TableId, state.RoundId.Value, _betAmount));
     }
 
     private async Task LeaveToLobbyAsync()
     {
-        if (Store.CurrentPlayer is not null)
-        {
-            await Client.LeaveTableAsync(TableId, Store.CurrentPlayer.Id);
-        }
+        await RunActionAsync(() => Client.LeaveTableAsync(TableId));
         Nav.NavigateTo("/lobby");
     }
 
     public void Dispose()
     {
+        _disposed = true;
         Store.OnChange -= HandleStoreChanged;
         _countdownTimer?.Dispose();
     }

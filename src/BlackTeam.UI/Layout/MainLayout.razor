@@ -13,7 +13,9 @@
         @if (Store.CurrentPlayer is not null)
         {
             <div class="navbar-nav me-auto">
-                <a class="nav-link" href="/lobby">Лобби столов</a>
+                <button type="button" class="nav-link btn btn-link text-decoration-none" @onclick="GoToLobbyAsync">
+                    Лобби столов
+                </button>
             </div>
 
             <div class="d-flex align-items-center gap-3">
@@ -39,26 +41,48 @@
 </div>
 
 @code {
+    private bool _disposed;
+
     protected override void OnInitialized()
     {
         Store.OnChange += HandleStoreChanged;
     }
 
-    private void HandleStoreChanged() => _ = InvokeAsync(StateHasChanged);
+    private void HandleStoreChanged()
+    {
+        if (!_disposed)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task GoToLobbyAsync()
+    {
+        if (Store.CurrentTable is not null)
+        {
+            await Client.LeaveTableAsync(Store.CurrentTable.TableId);
+        }
+
+        Nav.NavigateTo("/lobby");
+    }
 
     private async Task SwitchPlayerAsync()
     {
-        if (Store.CurrentPlayer is not null && Store.CurrentTable is not null)
+        try
         {
-            await Client.LeaveTableAsync(Store.CurrentTable.TableId, Store.CurrentPlayer.Id);
+            if (Store.CurrentTable is not null)
+            {
+                await Client.LeaveTableAsync(Store.CurrentTable.TableId);
+            }
         }
-
-        await Client.ClearPlayerSessionAsync();
-        Nav.NavigateTo("/");
+        finally
+        {
+            await Client.ClearPlayerSessionAsync();
+            Nav.NavigateTo("/");
+        }
     }
 
     public void Dispose()
     {
+        _disposed = true;
         Store.OnChange -= HandleStoreChanged;
     }
 }

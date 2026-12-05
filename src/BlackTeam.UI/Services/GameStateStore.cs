@@ -48,6 +48,14 @@ public sealed class GameStateStore
     {
         CurrentTable = state;
         ErrorMessage = null;
+
+        if (state is not null && CurrentPlayer is not null)
+        {
+            var me = state.SeatedPlayers.FirstOrDefault(p => p.PlayerId == CurrentPlayer.Id);
+            if (me is not null)
+                CurrentPlayer = CurrentPlayer with { Bankroll = me.Bankroll };
+        }
+
         Notify();
     }
 

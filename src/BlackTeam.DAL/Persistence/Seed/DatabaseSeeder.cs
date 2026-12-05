@@ -1,5 +1,4 @@
 ﻿using BlackTeam.DAL.Entities;
-using BlackTeam.DAL.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 

@@ -1,4 +1,4 @@
-﻿using BlackTeam.DAL.Enums2;
+﻿using BlackTeam.BLL.Enums;
 
 namespace BlackTeam.BLL.Entities;
 
@@ -43,4 +43,15 @@ public sealed class TableSeat
     {
         Status = SeatStatus.SittingOut;
     }
+
+    public TableSeat Clone() => new()
+    {
+        Id = Id,
+        TableId = TableId,
+        PlayerId = PlayerId,
+        SeatIndex = SeatIndex,
+        Status = Status,
+        JoinedAt = JoinedAt,
+        DisconnectedAt = DisconnectedAt
+    };
 }

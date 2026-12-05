@@ -125,20 +125,6 @@
         }
     }
 
-    private async Task QuickLoginAsync(string username, string password)
-    {
-        _submitting = true;
-        try
-        {
-            if (await Client.LoginAsync(username, password))
-                Nav.NavigateTo("/lobby");
-        }
-        finally
-        {
-            _submitting = false;
-        }
-    }
-
     private async Task RegisterAsync()
     {
         _submitting = true;

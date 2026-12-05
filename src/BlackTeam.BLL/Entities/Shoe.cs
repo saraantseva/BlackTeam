@@ -1,4 +1,4 @@
-﻿using BlackTeam.DAL.Enums2;
+﻿using BlackTeam.BLL.Enums;
 
 namespace BlackTeam.BLL.Entities;
 
@@ -78,5 +78,13 @@ public sealed class Shoe
                 "Penetration percent must be between 0 and 1.");
 
         return (double)CardsDrawn / TotalCards >= penetrationPercent;
+    }
+
+    public void RestoreCardsDrawn(int cardsDrawn)
+    {
+        if (cardsDrawn < 0 || cardsDrawn > _cards.Count)
+            throw new ArgumentOutOfRangeException(nameof(cardsDrawn));
+
+        CardsDrawn = cardsDrawn;
     }
 }

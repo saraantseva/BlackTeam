@@ -4,14 +4,13 @@ namespace BlackTeam.UI.Services;
 
 public sealed class BrowserSessionStorage(IJSRuntime js)
 {
-    private const string PlayerIdKey = "blackteam.playerId";
+    private const string TokenKey = "blackteam.sessionToken";
 
-    public async Task<Guid?> GetPlayerIdAsync()
+    public async Task<string?> GetSessionTokenAsync()
     {
         try
         {
-            var raw = await js.InvokeAsync<string?>("sessionStorage.getItem", PlayerIdKey);
-            return Guid.TryParse(raw, out var id) ? id : null;
+            return await js.InvokeAsync<string?>("sessionStorage.getItem", TokenKey);
         }
         catch
         {
@@ -19,11 +18,11 @@ public sealed class BrowserSessionStorage(IJSRuntime js)
         }
     }
 
-    public async Task SetPlayerIdAsync(Guid playerId)
+    public async Task SetSessionTokenAsync(string token)
     {
         try
         {
-            await js.InvokeVoidAsync("sessionStorage.setItem", PlayerIdKey, playerId.ToString());
+            await js.InvokeVoidAsync("sessionStorage.setItem", TokenKey, token);
         }
         catch
         {
@@ -31,11 +30,11 @@ public sealed class BrowserSessionStorage(IJSRuntime js)
         }
     }
 
-    public async Task ClearPlayerIdAsync()
+    public async Task ClearSessionTokenAsync()
     {
         try
         {
-            await js.InvokeVoidAsync("sessionStorage.removeItem", PlayerIdKey);
+            await js.InvokeVoidAsync("sessionStorage.removeItem", TokenKey);
         }
         catch
         {

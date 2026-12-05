@@ -14,10 +14,12 @@ builder.Services.AddSignalR();
 
 builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 builder.Services.AddHostedService<RoundSessionMonitorService>();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<ISessionTokenService, DataProtectionSessionTokenService>();
 
 var app = builder.Build();
 
-await app.InitializeDatabaseAsync();
+await app.Services.InitializeDatabaseAsync();
 
 app.UseHttpsRedirection();
 app.UseBlazorFrameworkFiles();

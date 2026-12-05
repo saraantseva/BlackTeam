@@ -5,6 +5,7 @@ namespace BlackTeam.BLL.States;
 
 public abstract class RoundState
 {
+    public virtual RoundState ForfeitPlayerHands(GameRound round, Guid playerId) => this;
     public abstract RoundStatus Status { get; }
 
     public virtual RoundState Cancel(GameRound round) => new CancelledState();
