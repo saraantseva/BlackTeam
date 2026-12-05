@@ -1,33 +1,32 @@
-﻿/* Бордовый фон страницы с узором мастей, когда открыт игровой стол */
-.bg-body-tertiary:has(.bj-arena) {
+﻿div.bg-body-tertiary {
+    --bs-tertiary-bg-rgb: 70, 11, 25;
     background-color: #460b19 !important;
-    background-image: radial-gradient(ellipse at 50% 45%, rgba(105, 20, 40, 0.45) 0%, rgba(36, 4, 11, 0.82) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='%2324030a' fill-opacity='0.65'%3E%3Cpath d='M25 34 C25 34 15 27 15 21 C15 17.5 17.8 15 21 15 C23 15 24.3 16 25 17.3 C25.7 16 27 15 29 15 C32.2 15 35 17.5 35 21 C35 27 25 34 25 34 Z'/%3E%3Cpath d='M75 14 L84 25 L75 36 L66 25 Z'/%3E%3Ccircle cx='25' cy='69' r='4.3'/%3E%3Ccircle cx='20.5' cy='76' r='4.3'/%3E%3Ccircle cx='29.5' cy='76' r='4.3'/%3E%3Cpath d='M25 75 L22.5 85 L27.5 85 Z'/%3E%3Cpath d='M75 64 C75 64 65 71 65 77 C65 80.5 67.8 82.5 70.5 82.5 C72.2 82.5 73.5 81.5 74.2 80.2 L72.5 86 L77.5 86 L75.8 80.2 C76.5 81.5 77.8 82.5 79.5 82.5 C82.2 82.5 85 80.5 85 77 C85 71 75 64 75 64 Z'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 100% 100%, 96px 96px;
-    background-repeat: no-repeat, repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='%2324030a' fill-opacity='0.55'%3E%3Cpath d='M25 34 C25 34 15 27 15 21 C15 17.5 17.8 15 21 15 C23 15 24.3 16 25 17.3 C25.7 16 27 15 29 15 C32.2 15 35 17.5 35 21 C35 27 25 34 25 34 Z'/%3E%3Cpath d='M75 14 L84 25 L75 36 L66 25 Z'/%3E%3Ccircle cx='25' cy='69' r='4.3'/%3E%3Ccircle cx='20.5' cy='76' r='4.3'/%3E%3Ccircle cx='29.5' cy='76' r='4.3'/%3E%3Cpath d='M25 75 L22.5 85 L27.5 85 Z'/%3E%3Cpath d='M75 64 C75 64 65 71 65 77 C65 80.5 67.8 82.5 70.5 82.5 C72.2 82.5 73.5 81.5 74.2 80.2 L72.5 86 L77.5 86 L75.8 80.2 C76.5 81.5 77.8 82.5 79.5 82.5 C82.2 82.5 85 80.5 85 77 C85 71 75 64 75 64 Z'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at 50% 45%, #5c1023 0%, #2b050d 100%);
+    background-size: 96px 96px, 100% 100%;
+    background-repeat: repeat, no-repeat;
 }
 
-    /* Читаемый светлый текст для шапки стола на тёмно-бордовом фоне */
-    .bg-body-tertiary:has(.bj-arena) main > .d-flex h4 {
-        color: #f8ebd2;
-    }
+.bg-body-tertiary main > .d-flex h4 {
+    color: #f8ebd2;
+}
 
-    .bg-body-tertiary:has(.bj-arena) main > .d-flex .text-muted {
-        color: rgba(248, 235, 210, 0.72) !important;
-    }
+.bg-body-tertiary main > .d-flex .text-muted {
+    color: rgba(248, 235, 210, 0.72) !important;
+}
 
-    .bg-body-tertiary:has(.bj-arena) main > .d-flex .text-dark {
-        color: #ffd97d !important;
-    }
+.bg-body-tertiary main > .d-flex .text-dark {
+    color: #ffd97d !important;
+}
 
-    .bg-body-tertiary:has(.bj-arena) main > .d-flex .btn-outline-secondary {
-        color: #f8ebd2;
-        border-color: rgba(248, 235, 210, 0.45);
-    }
+.bg-body-tertiary main > .d-flex .btn-outline-secondary {
+    color: #f8ebd2;
+    border-color: rgba(248, 235, 210, 0.45);
+}
 
-        .bg-body-tertiary:has(.bj-arena) main > .d-flex .btn-outline-secondary:hover {
-            background-color: rgba(248, 235, 210, 0.14);
-            color: #ffffff;
-        }
+    .bg-body-tertiary main > .d-flex .btn-outline-secondary:hover {
+        background-color: rgba(248, 235, 210, 0.14);
+        color: #ffffff;
+    }
 
 .bj-arena {
     padding: 36px 28px;
@@ -257,6 +256,10 @@
     background: #adb5bd;
 }
 
+.card {
+    background: #3f2414;
+}
+
 .bj-chip-total {
     margin-top: 4px;
     font-size: 0.72rem;
@@ -288,3 +291,381 @@
         margin: 0 auto;
     }
 }
+
+/* Анимация вылета карты из шуза */
+.bj-card-deal {
+    animation: bjCardDeal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bjCardDeal {
+    0% {
+        opacity: 0;
+        transform: translate(160px, -130px) rotate(18deg) scale(0.45);
+    }
+
+    70% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+}
+
+/* Анимация переворота скрытой карты дилера */
+.bj-card-flip {
+    animation: bjCardFlip 0.45s ease-out both;
+}
+
+@keyframes bjCardFlip {
+    0% {
+        transform: rotateY(90deg) scale(1.06);
+        opacity: 0.6;
+    }
+
+    100% {
+        transform: rotateY(0deg) scale(1);
+        opacity: 1;
+    }
+}
+
+/* Анимация скидывания карт в отбой при начале нового раунда */
+.bj-cards-discard > .bj-card {
+    animation: bjCardDiscard 0.48s ease-in forwards;
+}
+
+@keyframes bjCardDiscard {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-220px, -100px) rotate(-25deg) scale(0.7);
+    }
+}
+
+/* Оверлей итогов раунда поверх всего стола */
+.bj-result-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: inherit;
+    animation: bjFadeIn 0.25s ease-out;
+}
+
+.bj-result-card {
+    width: 100%;
+    max-width: 460px;
+    background: rgba(8, 28, 16, 0.94);
+    backdrop-filter: blur(8px);
+    border: 2px solid #d4af37;
+    border-radius: 18px;
+    padding: 18px 20px;
+    color: #ffffff;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+}
+
+.bj-result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@keyframes bjFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.bj-auth-card {
+    background: linear-gradient(165deg, rgba(36, 7, 15, 0.94) 0%, rgba(18, 4, 8, 0.97) 100%);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 18px;
+    color: #f8ebd2;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 226, 145, 0.12);
+}
+
+    .bj-auth-card .card-title {
+        color: #ffd97d;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .bj-auth-card .nav-tabs {
+        border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    }
+
+        .bj-auth-card .nav-tabs .nav-link {
+            color: rgba(248, 235, 210, 0.65);
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 8px 8px 0 0;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+            .bj-auth-card .nav-tabs .nav-link:hover {
+                color: #f8ebd2;
+                background: rgba(212, 175, 55, 0.08);
+            }
+
+            .bj-auth-card .nav-tabs .nav-link.active {
+                color: #ffd97d;
+                background: rgba(212, 175, 55, 0.14);
+                border-bottom: 2px solid #d4af37;
+            }
+
+    .bj-auth-card .form-label {
+        color: #e9d8b8;
+        font-size: 0.88rem;
+        font-weight: 500;
+    }
+
+    /* Поля ввода в обеих панелях */
+    .bj-auth-card .form-control,
+    .bj-control-panel .form-control {
+        background-color: rgba(12, 3, 6, 0.72);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        color: #f8ebd2;
+        border-radius: 10px;
+    }
+
+        .bj-auth-card .form-control::placeholder,
+        .bj-control-panel .form-control::placeholder {
+            color: rgba(248, 235, 210, 0.42);
+        }
+
+        .bj-auth-card .form-control:focus,
+        .bj-control-panel .form-control:focus {
+            background-color: rgba(16, 4, 8, 0.9);
+            border-color: #d4af37;
+            color: #ffffff;
+            box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.22);
+        }
+
+/* Панель управления раундом и ставок над столом */
+.bj-control-panel {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: linear-gradient(90deg, rgba(32, 7, 14, 0.92) 0%, rgba(12, 35, 22, 0.92) 100%);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    border-radius: 14px;
+    color: #f8ebd2;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+    .bj-control-panel .text-label {
+        color: #e9d8b8 !important;
+    }
+
+    .bj-control-panel .text-success {
+        color: #7ee2a8 !important;
+    }
+
+
+    /* Кнопки: золото (Войти / Начать раунд) и изумруд (Создать аккаунт / Поставить фишки) */
+    .bj-auth-card .btn-primary,
+    .bj-control-panel .btn-primary {
+        background: #e0bc4c;
+        border: 1px solid #f0cf6b;
+        color: #1f0d04;
+        font-weight: 700;
+        border-radius: 10px;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.28);
+        transition: all 0.18s ease;
+    }
+
+        .bj-auth-card .btn-primary:hover:not(:disabled),
+        .bj-control-panel .btn-primary:hover:not(:disabled) {
+            background: #ecc95b;
+            border-color: #ecc95b;
+            color: #160802;
+        }
+
+        .bj-auth-card .btn-primary:hover:disabled,
+        .bj-control-panel .btn-primary:hover:disabled {
+            background: #ecc95b;
+            border-color: #ecc95b;
+            color: #160802;
+        }
+
+    .bj-auth-card .btn-success,
+    .bj-control-panel .btn-success {
+        background: #218549;
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 10px;
+        box-shadow: 0 4px 14px rgba(18, 86, 45, 0.4);
+        transition: all 0.18s ease;
+    }
+
+        .bj-auth-card .btn-success:hover:not(:disabled),
+        .bj-control-panel .btn-success:hover:not(:disabled) {
+            background: #289c57;
+            border-color: #d4af37;
+        }
+
+    /* Кнопки Min / x2 / x5 в панели ставок */
+    .bj-control-panel .btn-outline-secondary {
+        color: #f6dfb0;
+        border-color: rgba(212, 175, 55, 0.42);
+        background: rgba(18, 5, 9, 0.45);
+        font-weight: 600;
+    }
+
+        .bj-control-panel .btn-outline-secondary:hover {
+            background: rgba(212, 175, 55, 0.22);
+            border-color: #d4af37;
+            color: #ffffff;
+        }
+
+/* ===== Лобби столов в стиле казино ===== */
+.bj-lobby-header h2 {
+    color: #ffd97d;
+    font-weight: 700;
+}
+
+.bj-lobby-header .text-muted {
+    color: rgba(248, 235, 210, 0.72) !important;
+}
+
+.bj-lobby-header .btn-outline-secondary {
+    color: #f6dfb0;
+    border-color: rgba(212, 175, 55, 0.45);
+    background: rgba(18, 5, 9, 0.5);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+    .bj-lobby-header .btn-outline-secondary:hover {
+        background: rgba(212, 175, 55, 0.2);
+        border-color: #d4af37;
+        color: #ffffff;
+    }
+
+.bj-lobby-loading {
+    color: #f8ebd2;
+}
+
+.bj-lobby-card {
+    background: linear-gradient(160deg, rgba(36, 7, 15, 0.93) 0%, rgba(12, 34, 21, 0.93) 100%);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 18px;
+    color: #f8ebd2;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 226, 145, 0.1);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .bj-lobby-card .card-title {
+        color: #ffd97d;
+        font-weight: 700;
+    }
+
+.bj-lobby-badge {
+    background: rgba(212, 175, 55, 0.16);
+    color: #ffd97d;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    font-weight: 600;
+}
+
+.bj-lobby-card .text-muted {
+    color: rgba(248, 235, 210, 0.72) !important;
+}
+
+.bj-lobby-card .text-dark {
+    color: #f8ebd2 !important;
+}
+
+.bj-lobby-card .border-top {
+    border-top-color: rgba(212, 175, 55, 0.25) !important;
+}
+
+.bj-lobby-card .btn-success {
+    background: linear-gradient(135deg, #218549 0%, #12562d 100%);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(18, 86, 45, 0.4);
+    transition: all 0.18s ease;
+}
+
+    .bj-lobby-card .btn-success:hover {
+        background: linear-gradient(135deg, #289c57 0%, #166a38 100%);
+        border-color: #d4af37;
+    }
+
+/* ===== Хедер в тёплом коричневом стиле стола и карточек ===== */
+.bj-navbar {
+    background: linear-gradient(90deg, #2b150c 0%, #3f2214 50%, #2b150c 100%);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+}
+
+    .bj-navbar .navbar-brand {
+        color: #ffd97d !important;
+        letter-spacing: 0.4px;
+    }
+
+    .bj-navbar .nav-link {
+        color: #f8ebd2 !important;
+        font-weight: 500;
+        transition: color 0.18s ease;
+    }
+
+        .bj-navbar .nav-link:hover {
+            color: #ffd97d !important;
+        }
+
+    .bj-navbar .bj-player-label {
+        color: rgba(248, 235, 210, 0.68);
+    }
+
+    .bj-navbar .bj-player-name {
+        color: #f8ebd2;
+    }
+
+    .bj-navbar .bj-balance-badge {
+        background: linear-gradient(135deg, #218549 0%, #12562d 100%);
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        color: #ffffff;
+        border-radius: 10px;
+    }
+
+    .bj-navbar .btn-outline-light {
+        color: #f6dfb0;
+        border-color: rgba(212, 175, 55, 0.45);
+        border-radius: 10px;
+    }
+
+        .bj-navbar .btn-outline-light:hover {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: #d4af37;
+            color: #ffffff;
+        }

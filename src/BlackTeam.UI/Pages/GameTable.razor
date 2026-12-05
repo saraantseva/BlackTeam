@@ -38,7 +38,7 @@ else
                 {
                     var remainingSec = Math.Max(0, (int)Math.Ceiling((state.PhaseDeadlineUtc.Value - DateTime.UtcNow).TotalSeconds));
                     <span class="badge @(remainingSec <= 10 ? "bg-danger" : "bg-secondary") ms-2">
-                        ⏱ @remainingSec сек
+                        @remainingSec сек
                     </span>
                 }
             </small>
@@ -52,59 +52,6 @@ else
     {
         <div class="alert alert-danger py-2">@GameLocalization.Error(Store.ErrorMessage)</div>
     }
-
-    <div class="card mb-3 shadow-sm">
-        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-            @if (state.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
-            {
-                <button class="btn btn-primary btn-sm" @onclick="() => Client.StartRoundAsync(state.TableId)">
-                    Начать новый раунд
-                </button>
-            }
-            else if (state.Status == RoundStatuses.Betting && state.RoundId.HasValue)
-            {
-                var roundId = state.RoundId.Value;
-                var alreadyBet = state.Hands.Any(h => h.PlayerId == me.Id);
-
-                @if (!alreadyBet)
-                {
-                    <span class="small">Ставка (@state.MinBet.ToString("0.##")–@state.MaxBet.ToString("0.##") $):</span>
-                    <input type="number" class="form-control form-control-sm" style="width:105px"
-                           min="@state.MinBet" max="@state.MaxBet" @bind="_betAmount" />
-
-                    <div class="btn-group btn-group-sm">
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet, state.MaxBet)">Min</button>
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 2, state.MaxBet)">x2</button>
-                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 5, state.MaxBet)">x5</button>
-                    </div>
-
-                    <button class="btn btn-success btn-sm" @onclick="PlaceMyBetAsync">
-                        Поставить фишки
-                    </button>
-                }
-                else
-                {
-                    <span class="text-success fw-bold small me-2">
-                        Ставка принята — ожидание остальных игроков...
-                    </span>
-                }
-            }
-            else if (state.Status == RoundStatuses.PlayerTurn)
-            {
-                var activeHand = state.Hands.FirstOrDefault(h => h.Id == state.ActiveHandId);
-                if (activeHand is not null)
-                {
-                    <span class="small">
-                        Сейчас ходит: <b>@activeHand.PlayerUsername</b>
-                        @if (activeHand.PlayerId == me.Id)
-                        {
-                            <span class="badge bg-warning text-dark ms-1">Ваш ход!</span>
-                        }
-                    </span>
-                }
-            }
-        </div>
-    </div>
 
     <div class="bj-arena">
         <div class="bj-table-oval">
@@ -183,7 +130,7 @@ else
                         <div class="position-absolute start-50 translate-middle-x"
                              style="bottom: calc(100% + 6px); white-space: nowrap; z-index: 10;">
                             <span class="badge rounded-pill shadow @(remainingSec <= 10 ? "bg-danger" : "bg-warning text-dark")">
-                                ⏱ @remainingSec сек
+                                @remainingSec сек
                             </span>
                         </div>
                     }
@@ -254,7 +201,7 @@ else
                                 @if (isHandTurn && isMe && state.RoundId.HasValue)
                                 {
                                     var roundId = state.RoundId.Value;
-                                    <div class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top border-light border-opacity-25">
+                                    <div class="d-flex flex-wrap justify-content-center gap-1 mt-2 pt-2 border-top border-light border-opacity-25">
                                         <button class="btn btn-sm btn-primary py-0 px-2"
                                                 @onclick="() => Client.HitAsync(state.TableId, roundId, me.Id, hand.Id)">
                                             Взять
@@ -287,6 +234,60 @@ else
             }
         </div>
     </div>
+
+    <div class="card bj-control-panel mb-3">
+        <div class="card-body py-2 d-flex flex-wrap justify-content-center align-items-center gap-2">
+            @if (state.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
+            {
+                <button class="btn btn-primary btn-sm" @onclick="() => Client.StartRoundAsync(state.TableId)">
+                    Начать новый раунд
+                </button>
+            }
+            else if (state.Status == RoundStatuses.Betting && state.RoundId.HasValue)
+            {
+                var roundId = state.RoundId.Value;
+                var alreadyBet = state.Hands.Any(h => h.PlayerId == me.Id);
+
+                @if (!alreadyBet)
+                {
+                    <span class="text-label small">Ставка (@state.MinBet.ToString("0.##")–@state.MaxBet.ToString("0.##") $):</span>
+                    <input type="number" class="form-control form-control-sm" style="width:105px"
+                           min="@state.MinBet" max="@state.MaxBet" @bind="_betAmount" />
+
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet, state.MaxBet)">Min</button>
+                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 2, state.MaxBet)">x2</button>
+                        <button class="btn btn-outline-secondary" @onclick="() => SetBet(state.MinBet * 5, state.MaxBet)">x5</button>
+                    </div>
+
+                    <button class="btn btn-success btn-sm" @onclick="PlaceMyBetAsync">
+                        Поставить фишки
+                    </button>
+                }
+                else
+                {
+                    <span class="text-success fw-bold small me-2">
+                        Ставка принята — ожидание остальных игроков...
+                    </span>
+                }
+            }
+            else if (state.Status == RoundStatuses.PlayerTurn)
+            {
+                var activeHand = state.Hands.FirstOrDefault(h => h.Id == state.ActiveHandId);
+                if (activeHand is not null)
+                {
+                    <span class="small">
+                        Сейчас ходит: <b>@activeHand.PlayerUsername</b>
+                        @if (activeHand.PlayerId == me.Id)
+                        {
+                            <span class="badge bg-warning text-dark ms-1">Ваш ход!</span>
+                        }
+                    </span>
+                }
+            }
+        </div>
+    </div>
+
 }
 
 @code {

@@ -8,7 +8,7 @@
 
 @if (_initializing)
 {
-    <p><em>Восстановление сессии...</em></p>
+    <p class="bj-lobby-loading"><em>Восстановление сессии...</em></p>
 }
 else if (Store.CurrentPlayer is null)
 {
@@ -18,7 +18,7 @@ else if (Store.CurrentPlayer is null)
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 bj-lobby-header">
         <div>
             <h2 class="mb-0">Игровые столы</h2>
             <small class="text-muted">Выберите стол, чтобы присоединиться к игре</small>
@@ -35,7 +35,7 @@ else
 
     @if (_loading)
     {
-        <p><em>Загрузка столов...</em></p>
+        <p class="bj-lobby-loading"><em>Загрузка столов...</em></p>
     }
     else if (Store.LobbyTables.Count == 0)
     {
@@ -47,11 +47,11 @@ else
             @foreach (var table in Store.LobbyTables)
             {
                 <div class="col-md-6">
-                    <div class="card shadow-sm h-100">
+                    <div class="card bj-lobby-card shadow-sm h-100">
                         <div class="card-body d-flex flex-column">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <h5 class="card-title mb-0">@table.Name</h5>
-                                <span class="badge bg-info text-dark">
+                                <span class="badge bj-lobby-badge">
                                     @GameLocalization.RoundStatus(table.CurrentRoundStatus)
                                 </span>
                             </div>
@@ -67,7 +67,7 @@ else
 
                             <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
                                 <span class="small">
-                                    Игроков за столом: <b>@table.PlayersCount / 7</b>
+                                    Игроков за столом: <b class="text-warning">@table.PlayersCount / 7</b>
                                 </span>
                                 <button class="btn btn-success" @onclick="() => EnterTableAsync(table.Id)">
                                     Войти за стол
