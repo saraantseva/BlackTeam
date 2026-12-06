@@ -19,7 +19,7 @@ namespace BlackTeam.BLL.Commands.TableRoundCommands
             if (host is null || host.PlayerId != command.CallerPlayerId)
                 throw new InvalidOperationException("Only the table host can cancel the round.");
 
-            tec.Round.Cancel();
+            tec.Round.Cancel(tec.UtcNow);
             await lifecycleService.RefundAllPlacedBetsAsync(tec.Round, ct);
         }
     }

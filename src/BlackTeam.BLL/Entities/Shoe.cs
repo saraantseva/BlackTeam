@@ -11,7 +11,6 @@ public sealed class Shoe
     public int DeckCount { get; private set; }
     public int Seed { get; private set; }
     public int CardsDrawn { get; private set; }
-    public DateTime CreatedAt { get; private set; }
 
     public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
 
@@ -20,7 +19,8 @@ public sealed class Shoe
 
     private Shoe() { }
 
-    public Shoe(Guid tableId, int deckCount, int seed)
+    public Shoe(Guid tableId,
+        int deckCount, int seed)
     {
         if (deckCount <= 0)
             throw new ArgumentOutOfRangeException(
@@ -31,7 +31,6 @@ public sealed class Shoe
         TableId = tableId;
         DeckCount = deckCount;
         Seed = seed;
-        CreatedAt = DateTime.UtcNow;
 
         InitializeDeck();
         Shuffle(new Random(seed));

@@ -9,12 +9,12 @@ public sealed class TableSeat
     public Guid PlayerId { get; private set; }
     public int SeatIndex { get; private set; }
     public SeatStatus Status { get; private set; }
-    public DateTime JoinedAt { get; private set; }
     public DateTime? DisconnectedAt { get; private set; }
 
     private TableSeat() { }
 
-    public TableSeat(Guid tableId, Guid playerId, int seatIndex)
+    public TableSeat(Guid tableId, Guid playerId, 
+        int seatIndex)
     {
         if (seatIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(seatIndex));
@@ -24,7 +24,6 @@ public sealed class TableSeat
         PlayerId = playerId;
         SeatIndex = seatIndex;
         Status = SeatStatus.Active;
-        JoinedAt = DateTime.UtcNow;
     }
 
     public void MarkActive()
@@ -51,7 +50,6 @@ public sealed class TableSeat
         PlayerId = PlayerId,
         SeatIndex = SeatIndex,
         Status = Status,
-        JoinedAt = JoinedAt,
         DisconnectedAt = DisconnectedAt
     };
 }

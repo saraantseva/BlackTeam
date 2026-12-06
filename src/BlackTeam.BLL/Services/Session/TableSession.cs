@@ -107,4 +107,17 @@ public sealed class TableSession(Guid tableId)
             return CompletedRounds.Take(take).ToList();
         }
     }
+
+    public (bool Removed, IReadOnlyList<TableSeat> RemainingSeats) RemoveSeat(Guid playerId)
+    {
+        lock (_sync)
+        {
+            var seat = Seats.FirstOrDefault(s => s.PlayerId == playerId);
+            if (seat is null)
+                return (false, Seats.OrderBy(s => s.SeatIndex).ToList());
+
+            Seats.Remove(seat);
+            return (true, Seats.OrderBy(s => s.SeatIndex).ToList());
+        }
+    }
 }

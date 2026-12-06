@@ -2,16 +2,20 @@
 using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Enums;
+using BlackTeam.BLL.Queries;
 using BlackTeam.BLL.Services.Session;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Entities;
+using MediatR;
 
 namespace BlackTeam.BLL.Services.Game
 {
     public sealed class RoundOrchestrator(
+        IClock clock,
         SettlementService settlement,
         ITableStateBuilder stateBuilder,
-        IRealtimeNotifier notifier)
+        IRealtimeNotifier notifier, 
+        ISender sender)
     {
         public async Task CompleteDealerTurnIfNeededAsync(
             TableSession session,
@@ -21,8 +25,8 @@ namespace BlackTeam.BLL.Services.Game
         {
             if (round.Status == RoundStatus.DealerTurn)
             {
-                round.PlayDealer(shoe.Draw);
-                round.Settle();
+                round.PlayDealer(shoe.Draw, clock.UtcNow);
+                round.Settle(clock.UtcNow);
                 await settlement.PayOutAsync(round, ct);
                 session.RecordCompletedRound(round);
             }
@@ -37,6 +41,12 @@ namespace BlackTeam.BLL.Services.Game
             var dto = await stateBuilder.BuildAsync(table, round, shoe, ct);
             await notifier.BroadcastTableStateAsync(table.Id, dto, ct);
             return dto;
+        }
+
+        public async Task BroadcastLobbyAsync(CancellationToken ct = default)
+        {
+            var lobby = await sender.Send(new GetLobbyQuery(), ct);
+            await notifier.BroadcastLobbyAsync(lobby, ct);
         }
     }
 }

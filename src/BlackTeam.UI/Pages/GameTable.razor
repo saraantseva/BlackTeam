@@ -11,7 +11,7 @@
 
 @if (_initializing)
 {
-    <p><em>Восстановление игровой сессии...</em></p>
+    <p class="bj-lobby-loading"><em>Восстановление игровой сессии...</em></p>
 }
 else if (Store.CurrentPlayer is null)
 {
@@ -28,12 +28,16 @@ else if (_joinFailed)
 }
 else if (Store.CurrentTable is null)
 {
-    <p><em>Подключение к столу...</em></p>
+    <p class="bj-lobby-loading"><em>Подключение к столу...</em></p>
 }
 else
 {
     var state = Store.CurrentTable;
     var me = Store.CurrentPlayer;
+    var totalPot = state.Hands.Sum(h => h.Bets.Sum(b => b.Amount));
+    var isRoundVisuallyCompleted = state.Status == RoundStatuses.Completed && !_dealerRevealInProgress;
+    var visibleDealerCards = GetVisibleDealerCards(state);
+    var visibleDealerValue = CalculateDealerValue(visibleDealerCards.Where(c => !c.IsHidden));
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div>
@@ -43,9 +47,9 @@ else
                 Этап: <b class="text-dark">@GameLocalization.RoundStatus(state.Status)</b>
                 @if (state.Status == RoundStatuses.Betting && state.PhaseDeadlineUtc.HasValue)
                 {
-                    var remainingSec = Math.Max(0, (int)Math.Ceiling((state.PhaseDeadlineUtc.Value - DateTime.UtcNow).TotalSeconds));
-                    <span class="badge @(remainingSec <= 10 ? "bg-danger" : "bg-secondary") ms-2">
-                        @remainingSec сек
+                    var sec = GetRemainingSeconds(state.PhaseDeadlineUtc.Value);
+                    <span class="badge @(sec <= 10 ? "bg-danger" : "bg-secondary") ms-2">
+                        @sec сек
                     </span>
                 }
             </small>
@@ -86,34 +90,62 @@ else
             <div class="bj-dealer-zone">
                 <div class="d-inline-flex align-items-center gap-2 mb-1">
                     <span class="fw-bold">Дилер</span>
-                    @if (state.DealerCards.Count > 0)
+                    @if (visibleDealerCards.Count > 0)
                     {
-                        <span class="badge bg-dark">@state.DealerValue</span>
+                        <span class="badge bg-dark">@visibleDealerValue</span>
                     }
-                    @if (state.DealerIsBlackjack)
+                    @if (isRoundVisuallyCompleted && state.DealerIsBlackjack)
                     {
                         <span class="badge bg-warning text-dark">БЛЭКДЖЕК</span>
                     }
-                    @if (state.DealerIsBusted)
+                    @if (isRoundVisuallyCompleted && state.DealerIsBusted)
                     {
                         <span class="badge bg-danger">ПЕРЕБОР</span>
                     }
                 </div>
 
                 <div class="bj-cards-fan justify-content-center">
-                    @if (state.DealerCards.Count == 0)
+                    @if (visibleDealerCards.Count == 0)
                     {
                         <span class="text-white-50 small fst-italic">Ожидание раздачи...</span>
                     }
                     else
                     {
-                        @foreach (var card in state.DealerCards)
+                        for (int i = 0; i < visibleDealerCards.Count; i++)
                         {
-                            <CardView Card="card" />
+                            var card = visibleDealerCards[i];
+                            var isHoleFlip = i == 1 && !card.IsHidden && _dealerHadHiddenCard;
+                            var isExtraDraw = i >= 2 && _dealerRevealInProgress;
+
+                            <CardView @key="@($"dealer-{state.RoundId}-{i}-{card.IsHidden}")"
+                                      Card="card"
+                                      AnimateFlip="@isHoleFlip"
+                                      AnimateDeal="@isExtraDraw" />
                         }
                     }
                 </div>
+
+                @if ((_chipPhase is ChipPhase.AtDealerPot or ChipPhase.ReturningToWinners || (_dealerRevealInProgress && state.Status == RoundStatuses.Completed)) && totalPot > 0)
+                {
+                    var potChips = DecomposeChips(totalPot);
+                    <div class="bj-dealer-pot @(_chipPhase == ChipPhase.ReturningToWinners ? "bj-pot-fadeout" : "bj-pot-appear")">
+                        <div class="bj-chip-stack bj-chip-stack-sm">
+                            @foreach (var cssClass in potChips)
+                            {
+                                <div class="bj-chip-disc bj-chip-disc-sm @cssClass"></div>
+                            }
+                        </div>
+                        <span class="bj-chip-total">Банк: @totalPot.ToString("0.##")$</span>
+                    </div>
+                }
             </div>
+
+            @if (isRoundVisuallyCompleted && state.Hands.Count > 0)
+            {
+                <div class="bj-table-banner">
+                    @BuildWinnerBannerText(state)
+                </div>
+            }
 
             @{
                 var seats = BuildPositionedSeats(state, me.Id);
@@ -126,23 +158,52 @@ else
                 var hasActiveTurn = state.Status == RoundStatuses.PlayerTurn &&
                                     seat.Hands.Any(h => h.Id == state.ActiveHandId);
 
+                var seatTotalBet = seat.Hands.Sum(h => h.Bets.Sum(b => b.Amount));
+                var seatTotalPayout = seat.Hands.Sum(h => h.Bets.Sum(b => b.Payout ?? 0m));
+                var isDoubled = seat.Hands.Any(h => h.IsDoubled);
+
+                var dxToDealer = (50.0 - seat.LeftPct) * 5.5;
+                var dyToDealer = (24.0 - seat.TopPct) * 4.5;
+                var vectorStyle = $"--dealer-dx: {dxToDealer.ToString("0.##", CultureInfo.InvariantCulture)}px; --dealer-dy: {dyToDealer.ToString("0.##", CultureInfo.InvariantCulture)}px;";
+
+                var showCornerChips = _chipPhase switch
+                {
+                    ChipPhase.CollectingToDealer => seatTotalBet > 0,
+                    ChipPhase.AtDealerPot => false,
+                    ChipPhase.ReturningToWinners => seatTotalPayout > 0,
+                    _ => state.Status == RoundStatuses.Betting
+                        ? seatTotalBet > 0
+                        : isRoundVisuallyCompleted && seatTotalPayout > 0
+                };
+
+                var chipAmount = isRoundVisuallyCompleted && seatTotalPayout > 0
+                    ? seatTotalPayout
+                    : seatTotalBet;
+
+                var cornerChips = showCornerChips ? DecomposeChips(chipAmount) : [];
+                var chipAnimClass = _chipPhase == ChipPhase.CollectingToDealer
+                    ? "bj-chips-collect"
+                    : _chipPhase == ChipPhase.ReturningToWinners
+                        ? "bj-chips-return"
+                        : "";
+
                 <div class="bj-seat-slot"
                      style="left: @(seat.LeftPct.ToString("0.##", CultureInfo.InvariantCulture))%; top: @(seat.TopPct.ToString("0.##", CultureInfo.InvariantCulture))%;">
 
                     @if (hasActiveTurn && state.PhaseDeadlineUtc.HasValue)
                     {
-                        var remainingSec = Math.Max(0, (int)Math.Ceiling((state.PhaseDeadlineUtc.Value - DateTime.UtcNow).TotalSeconds));
+                        var sec = GetRemainingSeconds(state.PhaseDeadlineUtc.Value);
                         <div class="position-absolute start-50 translate-middle-x"
                              style="bottom: calc(100% + 6px); white-space: nowrap; z-index: 10;">
-                            <span class="badge rounded-pill shadow @(remainingSec <= 10 ? "bg-danger" : "bg-warning text-dark")">
-                                @remainingSec сек
+                            <span class="badge rounded-pill shadow @(sec <= 10 ? "bg-danger" : "bg-warning text-dark")">
+                                @sec сек
                             </span>
                         </div>
                     }
 
                     <div class="bj-seat-card @(isMe ? "bj-seat-me" : "") @(hasActiveTurn ? "bj-seat-active" : "") @(isDisconnected ? "opacity-75" : "")">
 
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div class="fw-bold small">
                                 @seat.Username
                                 @if (isMe)
@@ -154,6 +215,24 @@ else
                                     <span class="badge bg-secondary ms-1">@GameLocalization.SeatStatus(seat.Status)</span>
                                 }
                             </div>
+
+                            <div class="bj-seat-bet-corner">
+                                @if (showCornerChips)
+                                {
+                                    <div class="bj-chip-stack bj-chip-stack-sm @chipAnimClass" style="@vectorStyle">
+                                        @foreach (var cssClass in cornerChips)
+                                        {
+                                            <div class="bj-chip-disc bj-chip-disc-sm @cssClass"></div>
+                                        }
+                                    </div>
+                                }
+                                @if (seatTotalBet > 0 && state.Status is not (RoundStatuses.Completed or RoundStatuses.Cancelled))
+                                {
+                                    <span class="bj-chip-total">
+                                        @seatTotalBet.ToString("0.##")$@(isDoubled ? " (x2)" : "")
+                                    </span>
+                                }
+                            </div>
                         </div>
 
                         @foreach (var hand in seat.Hands)
@@ -161,29 +240,17 @@ else
                             var isHandTurn = state.Status == RoundStatuses.PlayerTurn && state.ActiveHandId == hand.Id;
                             var handBet = hand.Bets.Sum(b => b.Amount);
                             var handPayout = hand.Bets.Sum(b => b.Payout ?? 0m);
-                            var handChips = DecomposeChips(handBet);
 
                             <div class="@(seat.Hands.Count > 1 ? "border-top border-light border-opacity-25 pt-2 mt-2" : "")">
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <div class="bj-cards-fan">
-                                        @foreach (var card in hand.Cards)
-                                        {
-                                            <CardView Card="card" />
-                                        }
-                                    </div>
-
-                                    <div class="bj-chips-wrap">
-                                        <div class="bj-chip-stack" title="Ставка: @handBet.ToString("0.##") $">
-                                            @foreach (var cssClass in handChips)
-                                            {
-                                                <div class="bj-chip-disc @cssClass"></div>
-                                            }
-                                        </div>
-                                        <div class="bj-chip-total">
-                                            @handBet.ToString("0.##")$
-                                            @(hand.IsDoubled ? " (x2)" : "")
-                                        </div>
-                                    </div>
+                                <div class="bj-cards-fan">
+                                    @for (int cIdx = 0; cIdx < hand.Cards.Count; cIdx++)
+                                    {
+                                        var card = hand.Cards[cIdx];
+                                        <CardView @key="@($"hand-{hand.Id}-{cIdx}-{card.Rank}-{card.Suit}")"
+                                                  Card="card"
+                                                  AnimateDeal="true"
+                                                  DealDelayMs="@(cIdx < 2 ? cIdx * 100 : 0)" />
+                                    }
                                 </div>
 
                                 <div class="d-flex justify-content-between align-items-center mt-1 small">
@@ -195,7 +262,7 @@ else
                                     </span>
                                 </div>
 
-                                @if (hand.Status == HandStatuses.Settled)
+                                @if (isRoundVisuallyCompleted && hand.Status == HandStatuses.Settled)
                                 {
                                     <div class="mt-1 d-flex justify-content-between align-items-center small">
                                         <span class="badge @(handPayout > handBet ? "bg-success" : handPayout == handBet ? "bg-secondary" : "bg-danger")">
@@ -207,28 +274,30 @@ else
                                 @if (isHandTurn && isMe && state.RoundId.HasValue)
                                 {
                                     var roundId = state.RoundId.Value;
-                                    <div class="d-flex flex-wrap justify-content-center gap-1 mt-2 pt-2 border-top border-light border-opacity-25">
-                                        <button class="btn btn-sm btn-primary py-0 px-2"
-                                                disabled="@_busy"
-                                                @onclick="() => RunActionAsync(() => Client.HitAsync(state.TableId, roundId, hand.Id))">
-                                            Взять
-                                        </button>
-                                        <button class="btn btn-sm btn-light py-0 px-2"
-                                                disabled="@_busy"
-                                                @onclick="() => RunActionAsync(() => Client.StandAsync(state.TableId, roundId, hand.Id))">
-                                            Хватит
-                                        </button>
-                                        <button class="btn btn-sm btn-warning py-0 px-2"
-                                                disabled="@(_busy || !hand.CanDouble)"
-                                                @onclick="() => RunActionAsync(() => Client.DoubleAsync(state.TableId, roundId, hand.Id))">
-                                            x2
-                                        </button>
-                                        <button class="btn btn-sm btn-info py-0 px-2"
-                                                disabled="@(_busy || !hand.CanSplit)"
-                                                @onclick="() => RunActionAsync(() => Client.SplitAsync(state.TableId, roundId, hand.Id))">
-                                            Сплит
-                                        </button>
-                                        <button class="btn btn-sm btn-danger py-0 px-2"
+                                    <div class="mt-2 pt-2 border-top border-light border-opacity-25">
+                                        <div class="d-flex gap-1">
+                                            <button class="btn btn-sm btn-primary py-0 px-2 flex-fill"
+                                                    disabled="@_busy"
+                                                    @onclick="() => RunActionAsync(() => Client.HitAsync(state.TableId, roundId, hand.Id))">
+                                                Взять
+                                            </button>
+                                            <button class="btn btn-sm btn-light py-0 px-2 flex-fill"
+                                                    disabled="@_busy"
+                                                    @onclick="() => RunActionAsync(() => Client.StandAsync(state.TableId, roundId, hand.Id))">
+                                                Хватит
+                                            </button>
+                                            <button class="btn btn-sm btn-warning py-0 px-2 flex-fill"
+                                                    disabled="@(_busy || !hand.CanDouble)"
+                                                    @onclick="() => RunActionAsync(() => Client.DoubleAsync(state.TableId, roundId, hand.Id))">
+                                                x2
+                                            </button>
+                                            <button class="btn btn-sm btn-info py-0 px-2 flex-fill"
+                                                    disabled="@(_busy || !hand.CanSplit)"
+                                                    @onclick="() => RunActionAsync(() => Client.SplitAsync(state.TableId, roundId, hand.Id))">
+                                                Сплит
+                                            </button>
+                                        </div>
+                                        <button class="btn btn-sm btn-danger w-100 py-0 mt-1"
                                                 disabled="@(_busy || !hand.CanSurrender)"
                                                 @onclick="() => RunActionAsync(() => Client.SurrenderAsync(state.TableId, roundId, hand.Id))">
                                             Сдаться
@@ -243,12 +312,12 @@ else
         </div>
     </div>
 
-    <div class="card bj-control-panel">
-        <div class="card-body py-2 d-flex flex-wrap justify-content-center align-items-center gap-2">
+    <div class="bj-control-panel">
+        <div class="py-2 px-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
             @if (state.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
             {
                 <button class="btn btn-primary btn-sm"
-                        disabled="@_busy"
+                        disabled="@(_busy || _dealerRevealInProgress)"
                         @onclick="() => RunActionAsync(() => Client.StartRoundAsync(state.TableId))">
                     Начать новый раунд
                 </button>
@@ -301,6 +370,14 @@ else
 @code {
     [Parameter] public Guid TableId { get; set; }
 
+    private enum ChipPhase
+    {
+        AtPlayers,
+        CollectingToDealer,
+        AtDealerPot,
+        ReturningToWinners
+    }
+
     private bool _initializing = true;
     private bool _joinFailed;
     private bool _busy;
@@ -310,6 +387,16 @@ else
     private bool _shoeAnimating;
     private int _shoeAnimVersion;
     private Timer? _countdownTimer;
+
+    private string? _lastStatus;
+    private Guid? _lastRoundId;
+    private bool _dealerHadHiddenCard;
+    private bool _dealerRevealInProgress;
+    private int _revealedDealerCount = int.MaxValue;
+    private CancellationTokenSource? _dealerRevealCts;
+
+    private ChipPhase _chipPhase = ChipPhase.AtPlayers;
+    private CancellationTokenSource? _chipAnimCts;
 
     private sealed record PositionedSeat(
         Guid PlayerId,
@@ -364,6 +451,13 @@ else
         {
             _betAmount = Store.CurrentTable.MinBet;
             _lastShoeRemaining = Store.CurrentTable.ShoeCardsRemaining;
+            _lastStatus = Store.CurrentTable.Status;
+            _lastRoundId = Store.CurrentTable.RoundId;
+            _dealerHadHiddenCard = Store.CurrentTable.DealerCards.Any(c => c.IsHidden);
+            _revealedDealerCount = Store.CurrentTable.DealerCards.Count;
+            _chipPhase = Store.CurrentTable.Status is RoundStatuses.PlayerTurn or RoundStatuses.DealerTurn or RoundStatuses.Settling
+                ? ChipPhase.AtDealerPot
+                : ChipPhase.AtPlayers;
         }
     }
 
@@ -371,14 +465,172 @@ else
     {
         if (_disposed) return;
 
-        var currentRemaining = Store.CurrentTable?.ShoeCardsRemaining;
-        if (currentRemaining.HasValue && _lastShoeRemaining.HasValue && currentRemaining.Value < _lastShoeRemaining.Value)
+        var current = Store.CurrentTable;
+        if (current is not null)
         {
-            _ = TriggerShoeAnimationAsync();
+            if (_lastShoeRemaining.HasValue && current.ShoeCardsRemaining < _lastShoeRemaining.Value)
+            {
+                _ = TriggerShoeAnimationAsync();
+            }
+            _lastShoeRemaining = current.ShoeCardsRemaining;
+
+            HandleTransitions(current);
         }
-        _lastShoeRemaining = currentRemaining;
 
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleTransitions(TableStateDto current)
+    {
+        var prevStatus = _lastStatus;
+        var prevRoundId = _lastRoundId;
+        _lastStatus = current.Status;
+        _lastRoundId = current.RoundId;
+
+        if (current.DealerCards.Any(c => c.IsHidden))
+        {
+            _dealerHadHiddenCard = true;
+        }
+
+        if (current.Status is RoundStatuses.Waiting or RoundStatuses.Betting or RoundStatuses.Cancelled)
+        {
+            _dealerRevealCts?.Cancel();
+            _dealerRevealInProgress = false;
+            _dealerHadHiddenCard = false;
+            _revealedDealerCount = current.DealerCards.Count;
+
+            _chipAnimCts?.Cancel();
+            _chipPhase = ChipPhase.AtPlayers;
+            return;
+        }
+
+        var movedIntoPlay = (prevStatus == RoundStatuses.Betting || prevRoundId != current.RoundId)
+                            && current.Status is RoundStatuses.PlayerTurn or RoundStatuses.DealerTurn or RoundStatuses.Settling;
+
+        if (movedIntoPlay)
+        {
+            _revealedDealerCount = current.DealerCards.Count;
+            _ = RunCollectChipsAsync();
+            return;
+        }
+
+        if (prevStatus != RoundStatuses.Completed && current.Status == RoundStatuses.Completed)
+        {
+            _ = RunDealerRevealAndSettleAsync(current, collectChipsFirst: prevStatus == RoundStatuses.Betting);
+            return;
+        }
+
+        if (!_dealerRevealInProgress)
+        {
+            _revealedDealerCount = current.DealerCards.Count;
+        }
+    }
+
+    private async Task RunCollectChipsAsync()
+    {
+        _chipAnimCts?.Cancel();
+        _chipAnimCts?.Dispose();
+        _chipAnimCts = new CancellationTokenSource();
+        var ct = _chipAnimCts.Token;
+
+        _chipPhase = ChipPhase.CollectingToDealer;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await Task.Delay(550, ct);
+            if (!_disposed)
+            {
+                _chipPhase = ChipPhase.AtDealerPot;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task RunDealerRevealAndSettleAsync(TableStateDto completedState, bool collectChipsFirst)
+    {
+        _dealerRevealCts?.Cancel();
+        _dealerRevealCts?.Dispose();
+        _dealerRevealCts = new CancellationTokenSource();
+        var ct = _dealerRevealCts.Token;
+
+        _dealerRevealInProgress = true;
+
+        try
+        {
+            if (collectChipsFirst)
+            {
+                _revealedDealerCount = Math.Min(1, completedState.DealerCards.Count);
+                _chipPhase = ChipPhase.CollectingToDealer;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(500, ct);
+                _chipPhase = ChipPhase.AtDealerPot;
+            }
+            else
+            {
+                // Сначала показываем только 1-ю карту (2-я остаётся рубашкой вверх на 350 мс)
+                _revealedDealerCount = Math.Min(1, completedState.DealerCards.Count);
+                _chipPhase = ChipPhase.AtDealerPot;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(350, ct);
+            }
+
+            // Плавно переворачиваем 2-ю карту дилера
+            if (completedState.DealerCards.Count >= 2)
+            {
+                _revealedDealerCount = 2;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(550, ct);
+            }
+
+            // Постепенно добираем остальные карты дилера (3-я, 4-я и т.д.)
+            for (int count = 3; count <= completedState.DealerCards.Count; count++)
+            {
+                _ = TriggerShoeAnimationAsync();
+                _revealedDealerCount = count;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(600, ct);
+            }
+
+            if (_disposed) return;
+
+            _dealerRevealInProgress = false;
+            _chipPhase = ChipPhase.ReturningToWinners;
+            await InvokeAsync(StateHasChanged);
+
+            await Task.Delay(620, ct);
+            if (!_disposed)
+            {
+                _chipPhase = ChipPhase.AtPlayers;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            _dealerRevealInProgress = false;
+        }
+    }
+
+    private IReadOnlyList<CardDto> GetVisibleDealerCards(TableStateDto state)
+    {
+        if (!_dealerRevealInProgress || _revealedDealerCount >= state.DealerCards.Count)
+            return state.DealerCards;
+
+        var list = new List<CardDto>(Math.Max(_revealedDealerCount, Math.Min(2, state.DealerCards.Count)));
+        for (int i = 0; i < state.DealerCards.Count; i++)
+        {
+            if (i < _revealedDealerCount)
+            {
+                list.Add(state.DealerCards[i]);
+            }
+            else if (i == 1)
+            {
+                // Пока не вскрыта 2-я карта — показываем её рубашкой вверх
+                list.Add(new CardDto(null, null, 0, IsHidden: true));
+            }
+        }
+        return list;
     }
 
     private async Task TriggerShoeAnimationAsync()
@@ -409,6 +661,44 @@ else
         {
             _busy = false;
         }
+    }
+
+    private static int GetRemainingSeconds(DateTime deadlineUtc)
+        => Math.Max(0, (int)Math.Ceiling((deadlineUtc - DateTime.UtcNow).TotalSeconds));
+
+    private static int CalculateDealerValue(IEnumerable<CardDto> cards)
+    {
+        var list = cards.ToList();
+        var sum = list.Sum(c => c.BaseValue);
+        var aces = list.Count(c => c.Rank == "Ace");
+        while (sum > 21 && aces > 0)
+        {
+            sum -= 10;
+            aces--;
+        }
+        return sum;
+    }
+
+    private static string BuildWinnerBannerText(TableStateDto state)
+    {
+        var playerNets = state.Hands
+            .GroupBy(h => h.PlayerId)
+            .Select(g => new
+            {
+                Username = g.First().PlayerUsername,
+                Net = g.Sum(h => h.Bets.Sum(b => b.Payout ?? 0m)) - g.Sum(h => h.Bets.Sum(b => b.Amount))
+            })
+            .ToList();
+
+        var winners = playerNets.Where(p => p.Net > 0).Select(p => p.Username).ToList();
+        if (winners.Count > 0)
+            return $"Победа: {string.Join(", ", winners)}";
+
+        var pushes = playerNets.Where(p => p.Net == 0).Select(p => p.Username).ToList();
+        if (pushes.Count > 0)
+            return $"Ничья: {string.Join(", ", pushes)}";
+
+        return "Выиграл дилер";
     }
 
     private static List<PositionedSeat> BuildPositionedSeats(TableStateDto state, Guid myPlayerId)
@@ -545,5 +835,9 @@ else
         _disposed = true;
         Store.OnChange -= HandleStoreChanged;
         _countdownTimer?.Dispose();
+        _chipAnimCts?.Cancel();
+        _chipAnimCts?.Dispose();
+        _dealerRevealCts?.Cancel();
+        _dealerRevealCts?.Dispose();
     }
 }

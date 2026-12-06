@@ -14,7 +14,7 @@ public sealed class TableManager(ITableSessionStore sessionStore)
     public LobbySessionSummary GetLobbySummary(Guid tableId)
         => sessionStore.Get(tableId)?.GetLobbySummary() ?? new LobbySessionSummary(0, null);
 
-    public IReadOnlyList<TableSeat> Join(Guid tableId, Guid playerId)
+    public TableSession Join(Guid tableId, Guid playerId)
     {
         var session = sessionStore.GetOrCreate(tableId);
         session.MutateSeats(seats =>
@@ -34,7 +34,7 @@ public sealed class TableManager(ITableSessionStore sessionStore)
             seats.Add(new TableSeat(tableId, playerId, freeIndex));
         });
 
-        return session.GetSeatsSnapshot();
+        return session;
     }
 
     public bool MarkDisconnected(Guid tableId, Guid playerId, DateTime utcNow)

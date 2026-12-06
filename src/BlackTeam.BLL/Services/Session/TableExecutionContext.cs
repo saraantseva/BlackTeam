@@ -10,6 +10,7 @@ internal sealed class TableExecutionContext : ITableExecutionContext
     private TableSession? _session;
     private GameRound? _round;
     private Shoe? _shoe;
+    public DateTime UtcNow { get; private set; }
 
     public GameTable Table => _table ?? throw new InvalidOperationException("Table context is not initialized.");
     public TableSession Session => _session ?? throw new InvalidOperationException("Session context is not initialized.");
@@ -18,12 +19,14 @@ internal sealed class TableExecutionContext : ITableExecutionContext
 
     public bool ShouldBroadcast { get; private set; } = true;
 
-    public void Initialize(GameTable table, TableSession session, GameRound round, Shoe shoe)
+    public void Initialize(GameTable table, TableSession session, 
+        GameRound round, Shoe shoe, DateTime now)
     {
         _table = table;
         _session = session;
         _round = round;
         _shoe = shoe;
+        UtcNow = now;
         ShouldBroadcast = true;
     }
 

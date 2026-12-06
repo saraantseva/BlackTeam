@@ -11,6 +11,7 @@ namespace BlackTeam.BLL.Commands.TableCommands;
 public sealed record StartRoundCommand(Guid TableId) : IRequest<Guid>, ITableCommand;
 
 public sealed class StartRoundCommandHandler(
+    IClock clock,
     IUnitOfWork uow,
     ITableSessionStore sessionStore,
     TableManager tableManager,
@@ -37,8 +38,9 @@ public sealed class StartRoundCommandHandler(
         var shoe = shoeService.GetOrCreateShoe(session, table);
         session.LastRoundNumber++;
 
-        var round = new GameRound(table.Id, shoe.Id, session.LastRoundNumber, table.Configuration);
-        round.Start();
+        var round = new GameRound(table.Id, shoe.Id, session.LastRoundNumber, 
+            table.Configuration, clock.UtcNow);
+        round.Start(clock.UtcNow);
         session.CurrentRound = round;
 
         await orchestrator.BroadcastStateAsync(table, round, shoe, ct);

@@ -10,7 +10,7 @@ namespace BlackTeam.BLL.Abstractions.Commands
         TableSession Session { get; }
         GameRound Round { get; }
         Shoe Shoe { get; }
-
+        DateTime UtcNow { get; }
         void SuppressBroadcast();
     }
 }

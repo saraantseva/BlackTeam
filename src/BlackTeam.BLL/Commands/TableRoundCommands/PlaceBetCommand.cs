@@ -25,7 +25,7 @@ public sealed class PlaceBetCommandHandler(
             ?? throw new InvalidOperationException("Player not found.");
 
         player.DeductBet(command.Amount);
-        tec.Round.PlaceBet(command.PlayerId, seat.SeatIndex, command.Amount);
+        tec.Round.PlaceBet(command.PlayerId, seat.SeatIndex, command.Amount, tec.UtcNow);
 
         if (seat.Status == SeatStatus.Disconnected)
             seat.MarkActive();
@@ -41,8 +41,8 @@ public sealed class PlaceBetCommandHandler(
 
         if (activePlayerIds.Count >= 2 && activePlayerIds.All(betPlayerIds.Contains))
         {
-            tec.Round.CloseBetting();
-            tec.Round.DealInitialCards(tec.Shoe.Draw);
+            tec.Round.CloseBetting(tec.UtcNow);
+            tec.Round.DealInitialCards(tec.Shoe.Draw, tec.UtcNow);
         }
     }
 }

@@ -1,5 +1,4 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
-using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Services.Game;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
@@ -8,12 +7,11 @@ using MediatR;
 namespace BlackTeam.BLL.Commands.TableCommands;
 
 public sealed record JoinTableCommand(
-    Guid TableId, 
+    Guid TableId,
     Guid PlayerId) : IRequest<TableStateDto>, ITableCommand;
 
 public sealed class JoinTableCommandHandler(
     IUnitOfWork uow,
-    ITableSessionStore sessionStore,
     TableManager tableManager,
     ShoeService shoeService,
     RoundOrchestrator orchestrator) : IRequestHandler<JoinTableCommand, TableStateDto>
@@ -32,10 +30,13 @@ public sealed class JoinTableCommandHandler(
         if (!player.IsActive)
             throw new InvalidOperationException("Player is not active.");
 
-        tableManager.Join(command.TableId, command.PlayerId);
-        var session = sessionStore.GetOrCreate(command.TableId);
+        var session = tableManager.Join(command.TableId, command.PlayerId);
         var shoe = shoeService.GetOrCreateShoe(session, table);
 
-        return await orchestrator.BroadcastStateAsync(table, session.CurrentRound, shoe, ct);
+        var state = await orchestrator.BroadcastStateAsync(table, session.CurrentRound, shoe, ct);
+
+        await orchestrator.BroadcastLobbyAsync(ct);
+
+        return state;
     }
 }

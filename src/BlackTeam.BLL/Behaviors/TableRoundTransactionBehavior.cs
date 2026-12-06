@@ -9,6 +9,7 @@ namespace BlackTeam.BLL.Behaviors;
 
 internal sealed class TableRoundTransactionBehavior<TRequest, TResponse>(
     IUnitOfWork uow,
+    IClock clock,
     ITableSessionStore sessionStore,
     ShoeService shoeService,
     RoundOrchestrator orchestrator,
@@ -44,7 +45,7 @@ internal sealed class TableRoundTransactionBehavior<TRequest, TResponse>(
 
         var shoe = session.CurrentShoe ?? shoeService.GetOrCreateShoe(session, table);
 
-        context.Initialize(table, session, round, shoe);
+        context.Initialize(table, session, round, shoe, clock.UtcNow);
 
         var snapshot = session.CreateSnapshot();
 

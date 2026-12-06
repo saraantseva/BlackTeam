@@ -50,7 +50,6 @@ public sealed class SettlingState : RoundState
             hand.MarkSettled();
         }
 
-        round.MarkCompleted();
         return new CompletedState();
     }
 

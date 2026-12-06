@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
+using BlackTeam.BLL.Abstractions.Services;
 using MediatR;
 
 namespace BlackTeam.BLL.Commands.PlayerTurnCommands;
@@ -14,7 +15,7 @@ public sealed class SurrenderCommandHandler(
 {
     public Task Handle(SurrenderCommand c, CancellationToken ct = default)
     {
-        tec.Round.Surrender();
+        tec.Round.Surrender(tec.UtcNow);
         return Task.CompletedTask;
     }
 }

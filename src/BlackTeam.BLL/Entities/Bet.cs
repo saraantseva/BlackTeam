@@ -11,12 +11,11 @@ public sealed class Bet
     public BetStatus Status { get; private set; }
     public decimal Amount { get; private set; }
     public decimal? Payout { get; private set; }
-    public DateTime PlacedAt { get; private set; }
-    public DateTime? SettledAt { get; private set; }
 
     private Bet() { }
 
-    public Bet(Guid handId, Guid playerId, BetType type, decimal amount)
+    public Bet(Guid handId, Guid playerId, 
+        BetType type, decimal amount)
     {
         Id = Guid.NewGuid();
         HandId = handId;
@@ -24,7 +23,6 @@ public sealed class Bet
         Type = type;
         Amount = amount;
         Status = BetStatus.Placed;
-        PlacedAt = DateTime.UtcNow;
     }
 
     private void EnsureNotSettled()
@@ -38,7 +36,6 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Won;
         Payout = Amount * multiplier;
-        SettledAt = DateTime.UtcNow;
     }
 
     public void MarkLost()
@@ -46,7 +43,6 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Lost;
         Payout = 0m;
-        SettledAt = DateTime.UtcNow;
     }
 
     public void MarkPushed()
@@ -54,7 +50,6 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Pushed;
         Payout = Amount;
-        SettledAt = DateTime.UtcNow;
     }
 
     public void MarkSurrendered()
@@ -62,7 +57,6 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Surrendered;
         Payout = Amount / 2m;
-        SettledAt = DateTime.UtcNow;
     }
 
     public void MarkRefunded()
@@ -70,7 +64,6 @@ public sealed class Bet
         EnsureNotSettled();
         Status = BetStatus.Refunded;
         Payout = Amount;
-        SettledAt = DateTime.UtcNow;
     }
 
     public Bet Clone() => new()
@@ -82,7 +75,5 @@ public sealed class Bet
         Status = Status,
         Amount = Amount,
         Payout = Payout,
-        PlacedAt = PlacedAt,
-        SettledAt = SettledAt
     };
 }

@@ -35,7 +35,7 @@ else
 @code {
     [Parameter, EditorRequired] public CardDto Card { get; set; } = default!;
     [Parameter] public int DealDelayMs { get; set; }
-    [Parameter] public bool AnimateDeal { get; set; } = true;
+    [Parameter] public bool AnimateDeal { get; set; }
     [Parameter] public bool AnimateFlip { get; set; }
 
     private bool IsRed => Card.Suit is "Hearts" or "Diamonds";

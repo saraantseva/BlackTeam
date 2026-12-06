@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
+using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Enums;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
@@ -23,6 +24,6 @@ public sealed class DoubleCommandHandler(
             ?? throw new InvalidOperationException("Player not found.");
 
         player.DeductBet(mainBet.Amount);
-        tec.Round.Double(tec.Shoe.Draw);
+        tec.Round.Double(tec.Shoe.Draw, tec.UtcNow);
     }
 }
