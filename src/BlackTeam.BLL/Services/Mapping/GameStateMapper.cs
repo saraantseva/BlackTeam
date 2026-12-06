@@ -59,7 +59,7 @@ public sealed class GameStateMapper
         }
 
         var dealerValue = hideHoleCard && round.DealerCards.Count > 0
-            ? GameRound.CalculateCards([round.DealerCards[0]])
+            ? new HandScore([round.DealerCards[0]]).Value
             : round.DealerValue;
 
         var hands = round.Hands

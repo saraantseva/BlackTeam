@@ -28,10 +28,11 @@ public sealed class GameRound
     public Guid? ActiveHandId { get; private set; }
     public DateTime PhaseStartedAt { get; private set; }
 
-    public int DealerValue => CalculateCards(DealerCards);
-    public bool DealerIsSoft => IsSoftHand(DealerCards);
-    public bool DealerIsBlackjack => DealerCards.Count == 2 && DealerValue == 21;
-    public bool DealerIsBusted => DealerValue > 21;
+    public HandScore DealerScore => new (DealerCards);
+    public int DealerValue => DealerScore.Value;
+    public bool DealerIsSoft => DealerScore.IsSoft;
+    public bool DealerIsBlackjack => DealerScore.IsBlackjack;
+    public bool DealerIsBusted => DealerScore.IsBusted;
 
     public int PlayerCount => Hands.Select(h => h.PlayerId).Distinct().Count();
     public Hand? ActiveHand => ActiveHandId == null ? null : Hands.FirstOrDefault(h => h.Id == ActiveHandId);
@@ -95,37 +96,17 @@ public sealed class GameRound
     public int NextHandIndexFor(Guid playerId) => Hands.Where(h => h.PlayerId == playerId).Max(h => h.HandIndex) + 1;
 
     public bool TryActivateFirstHand()
-    {
-        var first = Hands.Where(h => h.Status == HandStatus.Active).OrderBy(h => h.SeatIndex).ThenBy(h => h.HandIndex).FirstOrDefault();
-        ActiveHandId = first?.Id;
-        return first != null;
-    }
-
+        => TryActivateNextHand();
     public bool TryActivateNextHand()
     {
-        var ordered = Hands.Where(h => h.Status == HandStatus.Active).OrderBy(h => h.SeatIndex).ThenBy(h => h.HandIndex).ToList();
-        if (ordered.Count == 0) { ActiveHandId = null; return false; }
-        var current = ActiveHand;
-        var idx = current == null ? -1 : ordered.FindIndex(h => h.Id == current.Id);
-        var next = ordered.Skip(idx + 1).FirstOrDefault() ?? ordered.FirstOrDefault();
+        var next = Hands
+            .Where(h => h.Status == HandStatus.Active)
+            .OrderBy(h => h.SeatIndex)
+            .ThenBy(h => h.HandIndex)
+            .FirstOrDefault();
+
         ActiveHandId = next?.Id;
-        return ActiveHandId != null;
-    }
-
-    public static int CalculateCards(IReadOnlyList<Card> cards)
-    {
-        var sum = cards.Sum(c => c.BaseValue);
-        var aces = cards.Count(c => c.IsAce);
-        while (sum > 21 && aces > 0) { sum -= 10; aces--; }
-        return sum;
-    }
-
-    private static bool IsSoftHand(IReadOnlyList<Card> cards)
-    {
-        var sum = cards.Sum(c => c.BaseValue);
-        var aces = cards.Count(c => c.IsAce);
-        while (sum > 21 && aces > 0) { sum -= 10; aces--; }
-        return aces > 0 && sum <= 21;
+        return ActiveHandId is not null;
     }
 
     public GameRound Clone() => new()

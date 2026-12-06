@@ -19,39 +19,12 @@ public sealed class Hand
     public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
     public IReadOnlyCollection<Bet> Bets => _bets.AsReadOnly();
     public int CardCount => _cards.Count;
+    public HandScore Score => new (_cards);
+    public int Value => Score.Value;
+    public bool IsSoft => Score.IsSoft;
+    public bool IsBlackjack => ParentHandId is null && Score.IsBlackjack;
+    public bool IsBusted => Status == HandStatus.Busted || Score.IsBusted;
 
-    public int Value
-    {
-        get
-        {
-            var sum = _cards.Sum(c => c.BaseValue);
-            var aces = _cards.Count(c => c.IsAce);
-            while (sum > 21 && aces > 0)
-            {
-                sum -= 10;
-                aces--;
-            }
-            return sum;
-        }
-    }
-
-    public bool IsSoft
-    {
-        get
-        {
-            var sum = _cards.Sum(c => c.BaseValue);
-            var aces = _cards.Count(c => c.IsAce);
-            while (sum > 21 && aces > 0)
-            {
-                sum -= 10;
-                aces--;
-            }
-            return aces > 0 && sum <= 21;
-        }
-    }
-
-    public bool IsBlackjack => _cards.Count == 2 && Value == 21;
-    public bool IsBusted => Status == HandStatus.Busted || Value > 21;
     public bool IsTerminal => Status is not HandStatus.Active;
     public bool WasActed => _cards.Count > 2 || IsDoubled;
     public bool CanSplit => _cards.Count == 2 && _cards[0].Rank == _cards[1].Rank && Status == HandStatus.Active;
