@@ -11,7 +11,7 @@ public sealed class AuthenticatePlayerQueryHandler(IUnitOfWork uow)
 {
     public async Task<PlayerProfileDto> Handle(AuthenticatePlayerQuery query, CancellationToken ct)
     {
-        var player = await uow.Players.GetByIdAsync(query.PlayerId, asNoTracking: true, ct)
+        var player = await uow.Players.GetReadOnlyByIdAsync(query.PlayerId, ct)
             ?? throw new InvalidOperationException("Player not found.");
 
         if (!player.IsActive)

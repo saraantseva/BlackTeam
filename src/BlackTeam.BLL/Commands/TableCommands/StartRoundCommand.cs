@@ -3,6 +3,7 @@ using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Enums;
 using BlackTeam.BLL.Services.Game;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
 
@@ -24,8 +25,10 @@ public sealed class StartRoundCommandHandler(
         if (seats.Count(s => s.Status == SeatStatus.Active) < 2)
             throw new InvalidOperationException("At least 2 players are required at the table to start.");
 
-        var table = await uow.Tables.GetWithConfigurationAsync(command.TableId, ct)
+        var table = (await uow.Tables.GetWithConfigurationAsync(command.TableId, ct))?.ToDomain()
             ?? throw new InvalidOperationException("Table not found.");
+
+        table.EnsureActive();
 
         var session = sessionStore.GetOrCreate(command.TableId);
 
@@ -38,12 +41,13 @@ public sealed class StartRoundCommandHandler(
         var shoe = shoeService.GetOrCreateShoe(session, table);
         session.LastRoundNumber++;
 
-        var round = new GameRound(table.Id, shoe.Id, session.LastRoundNumber, 
-            table.Configuration, clock.UtcNow);
+        var round = new GameRound(table.Id, shoe.Id, session.LastRoundNumber,
+            table.Rules, clock.UtcNow);
         round.Start(clock.UtcNow);
         session.CurrentRound = round;
 
         await orchestrator.BroadcastStateAsync(table, round, shoe, ct);
+        await orchestrator.BroadcastLobbyAsync(ct);
         return round.Id;
     }
 }

@@ -15,12 +15,14 @@
                 <ul class="nav nav-tabs nav-fill mb-4">
                     <li class="nav-item">
                         <button type="button" class="nav-link @(!_isRegister ? "active" : "")"
+                                disabled="@_submitting"
                                 @onclick="() => SwitchTab(false)">
                             Вход
                         </button>
                     </li>
                     <li class="nav-item">
                         <button type="button" class="nav-link @(_isRegister ? "active" : "")"
+                                disabled="@_submitting"
                                 @onclick="() => SwitchTab(true)">
                             Регистрация
                         </button>
@@ -38,37 +40,44 @@
                 }
                 else if (_isRegister)
                 {
-                    <div class="mb-3">
-                        <label class="form-label">Имя игрока</label>
-                        <input type="text" class="form-control" @bind="_regUsername" placeholder="Например, Player1" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-control" @bind="_regEmail" placeholder="player@example.com" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Пароль</label>
-                        <input type="password" class="form-control" @bind="_regPassword" placeholder="Минимум 4 символа" />
-                    </div>
+                    <form @onsubmit="RegisterAsync" @onsubmit:preventDefault="true">
+                        <div class="mb-3">
+                            <label class="form-label">Имя игрока</label>
+                            <input type="text" class="form-control" disabled="@_submitting"
+                                   @bind="_regUsername" placeholder="Например, Player1" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" disabled="@_submitting"
+                                   @bind="_regEmail" placeholder="player@example.com" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Пароль</label>
+                            <input type="password" class="form-control" disabled="@_submitting"
+                                   @bind="_regPassword" placeholder="Минимум 4 символа" />
+                        </div>
 
-                    <button type="button" class="btn btn-success w-100" disabled="@_submitting" @onclick="RegisterAsync">
-                        Создать аккаунт (бонус 5000 $)
-                    </button>
+                        <button type="submit" class="btn btn-success w-100" disabled="@_submitting">
+                            Создать аккаунт (бонус 5000 $)
+                        </button>
+                    </form>
                 }
                 else
                 {
-                    <div class="mb-3">
-                        <input type="text" class="form-control" @bind="_loginIdentifier" placeholder="Имя игрока или Email" />
-                    </div>
-                    <div class="mb-3">
-                        <input type="password" class="form-control" @bind="_loginPassword" placeholder="Пароль" />
-                    </div>
+                    <form @onsubmit="LoginAsync" @onsubmit:preventDefault="true">
+                        <div class="mb-3">
+                            <input type="text" class="form-control" disabled="@_submitting"
+                                   @bind="_loginIdentifier" placeholder="Имя игрока или Email" />
+                        </div>
+                        <div class="mb-3">
+                            <input type="password" class="form-control" disabled="@_submitting"
+                                   @bind="_loginPassword" placeholder="Пароль" />
+                        </div>
 
-                    <button type="button" class="btn btn-primary w-100 mb-3" accesskey="S" disabled="@_submitting" @onclick="LoginAsync">
-                        Войти
-                    </button>
-
-
+                        <button type="submit" class="btn btn-primary w-100 mb-3" disabled="@_submitting">
+                            Войти
+                        </button>
+                    </form>
                 }
             </div>
         </div>
@@ -79,6 +88,7 @@
     private bool _loading = true;
     private bool _submitting;
     private bool _isRegister;
+    private bool _disposed;
 
     private string _loginIdentifier = string.Empty;
     private string _loginPassword = string.Empty;
@@ -90,6 +100,7 @@
     protected override async Task OnInitializedAsync()
     {
         Store.OnChange += HandleStoreChanged;
+        Store.SetError(null);
 
         try
         {
@@ -113,6 +124,8 @@
 
     private async Task LoginAsync()
     {
+        if (_submitting) return;
+
         _submitting = true;
         try
         {
@@ -127,6 +140,8 @@
 
     private async Task RegisterAsync()
     {
+        if (_submitting) return;
+
         _submitting = true;
         try
         {
@@ -139,10 +154,15 @@
         }
     }
 
-    private void HandleStoreChanged() => _ = InvokeAsync(StateHasChanged);
+    private void HandleStoreChanged()
+    {
+        if (!_disposed)
+            _ = InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {
+        _disposed = true;
         Store.OnChange -= HandleStoreChanged;
     }
 }

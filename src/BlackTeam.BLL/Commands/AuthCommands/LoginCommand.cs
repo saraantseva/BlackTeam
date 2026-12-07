@@ -1,4 +1,5 @@
-﻿using BlackTeam.BLL.Services;
+﻿using BlackTeam.BLL.Abstractions.Services;
+using BlackTeam.BLL.Services;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
@@ -7,7 +8,8 @@ namespace BlackTeam.BLL.Commands.AuthCommands;
 
 public sealed record LoginCommand(string UsernameOrEmail, string Password) : IRequest<PlayerProfileDto>;
 
-public sealed class LoginCommandHandler(IUnitOfWork uow)
+public sealed class LoginCommandHandler(
+    IUnitOfWork uow)
     : IRequestHandler<LoginCommand, PlayerProfileDto>
 {
     public async Task<PlayerProfileDto> Handle(LoginCommand command, CancellationToken ct = default)

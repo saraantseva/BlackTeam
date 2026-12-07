@@ -700,26 +700,57 @@ div.bg-body-tertiary {
         font-weight: 500;
     }
 
-    .bj-auth-card .form-control,
-    .bj-control-panel .form-control {
-        background-color: rgba(12, 3, 6, 0.72);
-        border: 1px solid rgba(212, 175, 55, 0.35);
-        color: #f8ebd2;
-        border-radius: 10px;
+.bj-auth-card,
+.bj-control-panel {
+    --bs-body-bg: #160409;
+    --bs-secondary-bg: #220810;
+    --bs-body-color: #f8ebd2;
+}
+
+div.bj-auth-card .form-control,
+div.bj-control-panel .form-control {
+    background-color: #160409 !important;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #f8ebd2 !important;
+    border-radius: 10px;
+    caret-color: #ffd97d;
+}
+
+    div.bj-auth-card .form-control::placeholder,
+    div.bj-control-panel .form-control::placeholder {
+        color: rgba(248, 235, 210, 0.42);
     }
 
-        .bj-auth-card .form-control::placeholder,
-        .bj-control-panel .form-control::placeholder {
-            color: rgba(248, 235, 210, 0.42);
-        }
+    div.bj-auth-card .form-control:focus,
+    div.bj-control-panel .form-control:focus {
+        background-color: #1e060d !important;
+        border-color: #d4af37;
+        color: #ffffff !important;
+        box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.22);
+    }
 
-        .bj-auth-card .form-control:focus,
-        .bj-control-panel .form-control:focus {
-            background-color: rgba(16, 4, 8, 0.9);
-            border-color: #d4af37;
-            color: #ffffff;
-            box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.22);
-        }
+    div.bj-auth-card .form-control:disabled,
+    div.bj-control-panel .form-control:disabled,
+    div.bj-auth-card .form-control[readonly],
+    div.bj-control-panel .form-control[readonly] {
+        background-color: #220810 !important;
+        border-color: rgba(212, 175, 55, 0.22);
+        color: rgba(248, 235, 210, 0.6) !important;
+        opacity: 1;
+    }
+
+    /* Перебиваем светлый фон автозаполнения Chrome / Edge */
+    div.bj-auth-card .form-control:-webkit-autofill,
+    div.bj-auth-card .form-control:-webkit-autofill:hover,
+    div.bj-auth-card .form-control:-webkit-autofill:focus,
+    div.bj-control-panel .form-control:-webkit-autofill,
+    div.bj-control-panel .form-control:-webkit-autofill:hover,
+    div.bj-control-panel .form-control:-webkit-autofill:focus {
+        -webkit-box-shadow: 0 0 0 1000px #160409 inset !important;
+        -webkit-text-fill-color: #f8ebd2 !important;
+        border-color: rgba(212, 175, 55, 0.45) !important;
+        transition: background-color 9999s ease-out 0s;
+    }
 
 .bj-control-panel {
     position: fixed !important;
@@ -815,4 +846,42 @@ div.bg-body-tertiary {
         max-width: 100%;
         margin: 0 auto;
     }
+}
+
+/* ===== Уведомления (ошибки, предупреждения, инфо) в общем стиле ===== */
+div.bg-body-tertiary .alert {
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    font-weight: 500;
+}
+
+div.bg-body-tertiary .alert-danger {
+    --bs-alert-color: #ffd5d8;
+    --bs-alert-bg: rgba(88, 13, 24, 0.88);
+    --bs-alert-border-color: rgba(235, 92, 108, 0.55);
+    --bs-alert-link-color: #ffd97d;
+    background-color: rgba(88, 13, 24, 0.88);
+    border-color: rgba(235, 92, 108, 0.55);
+    color: #ffd5d8;
+}
+
+div.bg-body-tertiary .alert-warning {
+    --bs-alert-color: #ffe39c;
+    --bs-alert-bg: rgba(62, 38, 10, 0.88);
+    --bs-alert-border-color: rgba(212, 175, 55, 0.55);
+    --bs-alert-link-color: #ffd97d;
+    background-color: rgba(62, 38, 10, 0.88);
+    border-color: rgba(212, 175, 55, 0.55);
+    color: #ffe39c;
+}
+
+div.bg-body-tertiary .alert-info {
+    --bs-alert-color: #d2f5e0;
+    --bs-alert-bg: rgba(14, 46, 30, 0.88);
+    --bs-alert-border-color: rgba(126, 226, 168, 0.42);
+    --bs-alert-link-color: #ffd97d;
+    background-color: rgba(14, 46, 30, 0.88);
+    border-color: rgba(126, 226, 168, 0.42);
+    color: #d2f5e0;
 }

@@ -8,13 +8,17 @@ public abstract class RoundState
     public virtual RoundState ForfeitPlayerHands(GameRound round, Guid playerId) => this;
     public abstract RoundStatus Status { get; }
 
-    public virtual RoundState Cancel(GameRound round) => new CancelledState();
+    public virtual RoundState Cancel(GameRound round)
+        => throw NotAllowed(nameof(Cancel));
 
     public virtual RoundState Start(GameRound round)
         => throw NotAllowed(nameof(Start));
 
     public virtual RoundState PlaceBet(GameRound round, Guid playerId, int seatIndex, decimal amount)
         => throw NotAllowed(nameof(PlaceBet));
+
+    public virtual RoundState WithdrawPlayerBet(GameRound round, Guid playerId)
+        => throw NotAllowed(nameof(WithdrawPlayerBet));
 
     public virtual RoundState CloseBetting(GameRound round)
         => throw NotAllowed(nameof(CloseBetting));

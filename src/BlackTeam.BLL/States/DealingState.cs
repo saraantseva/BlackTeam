@@ -16,8 +16,8 @@ public sealed class DealingState : RoundState
             hand.EvaluateInitial();
         }
 
-        round.DealerCards.Add(draw());
-        round.DealerCards.Add(draw());
+        round.AddDealerCard(draw());
+        round.AddDealerCard(draw());
 
         if (round.DealerIsBlackjack)
         {

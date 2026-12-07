@@ -1,5 +1,4 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
-using BlackTeam.BLL.Abstractions.Services;
 using MediatR;
 
 namespace BlackTeam.BLL.Commands.PlayerTurnCommands;
@@ -10,8 +9,8 @@ public sealed class HitCommandHandler(
     ITableExecutionContext tec) : IRequestHandler<HitCommand>
 {
     public Task Handle(HitCommand c, CancellationToken ct = default)
-    { 
-        tec.Round.Hit(tec.Shoe.Draw, tec.UtcNow);
+    {
+        tec.Round.Hit(tec.DrawCard, tec.UtcNow);
         return Task.CompletedTask;
     }
 }

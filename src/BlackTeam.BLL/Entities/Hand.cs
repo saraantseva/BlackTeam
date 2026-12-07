@@ -15,24 +15,25 @@ public sealed class Hand
     public Guid? ParentHandId { get; private set; }
     public HandStatus Status { get; private set; }
     public bool IsDoubled { get; private set; }
+    public bool IsSplit { get; private set; }
 
     public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
     public IReadOnlyCollection<Bet> Bets => _bets.AsReadOnly();
     public int CardCount => _cards.Count;
-    public HandScore Score => new (_cards);
+    public HandScore Score => new(_cards);
     public int Value => Score.Value;
     public bool IsSoft => Score.IsSoft;
-    public bool IsBlackjack => ParentHandId is null && Score.IsBlackjack;
+    public bool IsBlackjack => !IsSplit && ParentHandId is null && Score.IsBlackjack;
     public bool IsBusted => Status == HandStatus.Busted || Score.IsBusted;
 
     public bool IsTerminal => Status is not HandStatus.Active;
-    public bool WasActed => _cards.Count > 2 || IsDoubled;
+    public bool WasActed => _cards.Count > 2 || IsDoubled || IsSplit;
     public bool CanSplit => _cards.Count == 2 && _cards[0].Rank == _cards[1].Rank && Status == HandStatus.Active;
     public bool CanDouble => _cards.Count == 2 && Status == HandStatus.Active;
 
     private Hand() { }
 
-    public Hand(Guid roundId, Guid playerId, int seatIndex, int handIndex, Guid? parentHandId = null)
+    public Hand(Guid roundId, Guid playerId, int seatIndex, int handIndex, Guid? parentHandId = null, bool isSplit = false)
     {
         Id = Guid.NewGuid();
         RoundId = roundId;
@@ -40,6 +41,7 @@ public sealed class Hand
         SeatIndex = seatIndex;
         HandIndex = handIndex;
         ParentHandId = parentHandId;
+        IsSplit = isSplit || parentHandId is not null;
         Status = HandStatus.Active;
     }
 
@@ -54,10 +56,14 @@ public sealed class Hand
 
     public Hand Split(int newHandIndex)
     {
+        if (!CanSplit)
+            throw new InvalidOperationException("Split is not allowed.");
+
         var splitCard = _cards[1];
         _cards.RemoveAt(1);
+        IsSplit = true;
 
-        var newHand = new Hand(RoundId, PlayerId, SeatIndex, newHandIndex, parentHandId: Id);
+        var newHand = new Hand(RoundId, PlayerId, SeatIndex, newHandIndex, parentHandId: Id, isSplit: true);
         newHand.AddCard(splitCard);
 
         var mainBet = _bets.First(b => b.Type == BetType.Main);
@@ -91,7 +97,8 @@ public sealed class Hand
             HandIndex = HandIndex,
             ParentHandId = ParentHandId,
             Status = Status,
-            IsDoubled = IsDoubled
+            IsDoubled = IsDoubled,
+            IsSplit = IsSplit
         };
         copy._cards.AddRange(_cards);
         copy._bets.AddRange(_bets.Select(b => b.Clone()));

@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.Contracts;
+﻿namespace BlackTeam.Contracts.Requests;
 
 public sealed record JoinTableRequest(Guid TableId);
 

@@ -14,9 +14,9 @@ public sealed class TableLockBehavior<TRequest, TResponse>(
         CancellationToken ct)
     {
         if (request is not ITableCommand tableCommand)
-            return await next();
+            return await next(ct);
 
         await using var _ = await lockService.AcquireTableLockAsync(tableCommand.TableId, ct);
-        return await next();
+        return await next(ct);
     }
 }

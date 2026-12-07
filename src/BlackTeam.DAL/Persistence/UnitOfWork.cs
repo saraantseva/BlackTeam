@@ -1,5 +1,7 @@
 ﻿using BlackTeam.DAL.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace BlackTeam.DAL.Persistence;
 
@@ -37,7 +39,7 @@ internal sealed class UnitOfWork(
         }
         catch
         {
-            await _currentTransaction.RollbackAsync(ct);
+            await _currentTransaction.RollbackAsync(CancellationToken.None);
             throw;
         }
         finally
@@ -61,6 +63,18 @@ internal sealed class UnitOfWork(
             _currentTransaction = null;
         }
     }
+
+    public bool IsConcurrencyException(Exception exception)
+        => exception is DbUpdateConcurrencyException;
+
+    public bool IsUniqueConstraintViolation(Exception exception)
+        => exception is DbUpdateException
+        {
+            InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+        };
+
+    public void ClearChangeTracker()
+        => dbContext.ChangeTracker.Clear();
 
     public async ValueTask DisposeAsync()
     {

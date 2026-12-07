@@ -3,17 +3,17 @@ using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Services.Game;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
-using BlackTeam.DAL.Entities;
 
 namespace BlackTeam.BLL.Services.Mapping;
 
 public sealed class TableStateBuilder(
     IUnitOfWork uow,
+    IClock clock,
     TableManager tableManager,
     GameStateMapper mapper) : ITableStateBuilder
 {
     public async Task<TableStateDto> BuildAsync(
-        GameTable table,
+        TableInfo table,
         GameRound? round,
         Shoe? shoe,
         CancellationToken ct = default)
@@ -28,7 +28,7 @@ public sealed class TableStateBuilder(
             .Distinct()
             .ToList();
 
-        var players = await uow.Players.GetByIdsAsync(allPlayerIds, asNoTracking: true, ct);
+        var players = await uow.Players.GetReadOnlyByIdsAsync(allPlayerIds, ct);
         var playersById = players.ToDictionary(p => p.Id);
 
         var usernames = playersById.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Username);
@@ -45,6 +45,6 @@ public sealed class TableStateBuilder(
             })
             .ToList();
 
-        return mapper.Map(table, effectiveRound, shoe, usernames, seatedPlayers);
+        return mapper.Map(table, effectiveRound, shoe, usernames, seatedPlayers, clock.UtcNow);
     }
 }

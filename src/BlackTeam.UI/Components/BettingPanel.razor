@@ -1,0 +1,84 @@
+﻿@using System.Globalization
+@using BlackTeam.Contracts.Dtos
+@using BlackTeam.Contracts.Statuses
+
+<div class="bj-control-panel">
+    <div class="py-2 px-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
+        @if (State.Status is RoundStatuses.Waiting or RoundStatuses.Completed or RoundStatuses.Cancelled)
+        {
+            <button class="btn btn-primary btn-sm"
+                    disabled="@(Busy || DealerRevealInProgress)"
+                    @onclick="OnStartRound">
+                Начать новый раунд
+            </button>
+        }
+        else if (State.Status == RoundStatuses.Betting && State.RoundId.HasValue)
+        {
+            var alreadyBet = State.Hands.Any(h => h.PlayerId == MyPlayerId);
+
+            @if (!alreadyBet)
+            {
+                <span class="text-label small">Ставка (@State.MinBet.ToString("0.##")–@State.MaxBet.ToString("0.##") $):</span>
+                <input type="number" class="form-control form-control-sm" style="width:105px"
+                       min="@State.MinBet" max="@State.MaxBet"
+                       value="@BetAmount"
+                       @onchange="HandleBetInputChangedAsync" />
+
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary" disabled="@Busy" @onclick="() => SetQuickBetAsync(State.MinBet)">Min</button>
+                    <button class="btn btn-outline-secondary" disabled="@Busy" @onclick="() => SetQuickBetAsync(State.MinBet * 2)">x2</button>
+                    <button class="btn btn-outline-secondary" disabled="@Busy" @onclick="() => SetQuickBetAsync(State.MinBet * 5)">x5</button>
+                </div>
+
+                <button class="btn btn-success btn-sm" disabled="@Busy" @onclick="OnPlaceBet">
+                    Поставить фишки
+                </button>
+            }
+            else
+            {
+                <span class="text-label fw-bold small me-2">
+                    Ставка принята — ожидание остальных игроков...
+                </span>
+            }
+        }
+        else if (State.Status == RoundStatuses.PlayerTurn)
+        {
+            var activeHand = State.Hands.FirstOrDefault(h => h.Id == State.ActiveHandId);
+            if (activeHand is not null)
+            {
+                <span class="small text-label">
+                    Сейчас ходит: <b>@activeHand.PlayerUsername</b>
+                    @if (activeHand.PlayerId == MyPlayerId)
+                    {
+                        <span class="badge bg-warning text-dark ms-1">Ваш ход!</span>
+                    }
+                </span>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TableStateDto State { get; set; } = default!;
+    [Parameter] public Guid MyPlayerId { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool DealerRevealInProgress { get; set; }
+    [Parameter] public decimal BetAmount { get; set; }
+    [Parameter] public EventCallback<decimal> BetAmountChanged { get; set; }
+    [Parameter] public EventCallback OnStartRound { get; set; }
+    [Parameter] public EventCallback OnPlaceBet { get; set; }
+
+    private Task HandleBetInputChangedAsync(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ||
+            decimal.TryParse(e.Value?.ToString(), NumberStyles.Number, CultureInfo.CurrentCulture, out value))
+        {
+            return BetAmountChanged.InvokeAsync(value);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SetQuickBetAsync(decimal amount)
+        => BetAmountChanged.InvokeAsync(Math.Clamp(amount, State.MinBet, State.MaxBet));
+}

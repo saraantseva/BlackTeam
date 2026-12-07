@@ -1,6 +1,6 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
 using BlackTeam.BLL.Enums;
-using BlackTeam.DAL.Abstractions;
+using BlackTeam.BLL.Services.Game;
 using MediatR;
 
 namespace BlackTeam.BLL.Commands.TableRoundCommands;
@@ -12,7 +12,7 @@ public sealed record PlaceBetCommand(
     decimal Amount) : ITableRoundCommand;
 
 public sealed class PlaceBetCommandHandler(
-    IUnitOfWork uow,
+    PlayerWalletService walletService,
     ITableExecutionContext tec) : IRequestHandler<PlaceBetCommand>
 {
     public async Task Handle(PlaceBetCommand command, CancellationToken ct = default)
@@ -21,14 +21,14 @@ public sealed class PlaceBetCommandHandler(
         var seat = seats.FirstOrDefault(s => s.PlayerId == command.PlayerId)
             ?? throw new InvalidOperationException("Player is not seated at this table.");
 
-        var player = await uow.Players.GetByIdAsync(command.PlayerId, ct)
-            ?? throw new InvalidOperationException("Player not found.");
-
-        player.DeductBet(command.Amount);
         tec.Round.PlaceBet(command.PlayerId, seat.SeatIndex, command.Amount, tec.UtcNow);
+        await walletService.DeductBetAsync(command.PlayerId, command.Amount, ct);
 
         if (seat.Status == SeatStatus.Disconnected)
-            seat.MarkActive();
+        {
+            tec.Session.MarkSeatActive(command.PlayerId);
+            seats = tec.Session.GetSeatsSnapshot();
+        }
 
         var activePlayerIds = seats
             .Where(s => s.Status == SeatStatus.Active)
@@ -42,7 +42,7 @@ public sealed class PlaceBetCommandHandler(
         if (activePlayerIds.Count >= 2 && activePlayerIds.All(betPlayerIds.Contains))
         {
             tec.Round.CloseBetting(tec.UtcNow);
-            tec.Round.DealInitialCards(tec.Shoe.Draw, tec.UtcNow);
+            tec.Round.DealInitialCards(tec.DrawCard, tec.UtcNow);
         }
     }
 }

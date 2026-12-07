@@ -1,16 +1,14 @@
 ﻿using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Services.Session;
-using BlackTeam.DAL.Entities;
 
-namespace BlackTeam.BLL.Abstractions.Commands
+namespace BlackTeam.BLL.Abstractions.Commands;
+
+public interface ITableExecutionContext
 {
-    public interface ITableExecutionContext
-    {
-        GameTable Table { get; }
-        TableSession Session { get; }
-        GameRound Round { get; }
-        Shoe Shoe { get; }
-        DateTime UtcNow { get; }
-        void SuppressBroadcast();
-    }
+    TableInfo Table { get; }
+    TableSession Session { get; }
+    GameRound Round { get; }
+    Shoe Shoe { get; }
+    DateTime UtcNow { get; }
+    Card DrawCard();
 }

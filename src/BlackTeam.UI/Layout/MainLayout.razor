@@ -28,8 +28,8 @@
                     @Store.CurrentPlayer.Bankroll.ToString("0.##") $
                 </span>
 
-                <button class="btn btn-sm btn-outline-light" @onclick="SwitchPlayerAsync">
-                    Сменить игрока
+                <button class="btn btn-sm btn-outline-light" @onclick="LogoutAsync">
+                    Выйти
                 </button>
             </div>
         }
@@ -64,7 +64,7 @@
         Nav.NavigateTo("/lobby");
     }
 
-    private async Task SwitchPlayerAsync()
+    private async Task LogoutAsync()
     {
         try
         {

@@ -1,6 +1,7 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
 using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Services.Game;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.BLL.Services.Session;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
@@ -11,6 +12,7 @@ internal sealed class TableRoundTransactionBehavior<TRequest, TResponse>(
     IUnitOfWork uow,
     IClock clock,
     ITableSessionStore sessionStore,
+    ITableTransactionExecutor transactionExecutor,
     ShoeService shoeService,
     RoundOrchestrator orchestrator,
     TableExecutionContext context) : IPipelineBehavior<TRequest, TResponse>
@@ -24,49 +26,44 @@ internal sealed class TableRoundTransactionBehavior<TRequest, TResponse>(
         if (request is not ITableRoundCommand roundCommand)
             return await next();
 
-        var table = await uow.Tables.GetWithConfigurationAsync(roundCommand.TableId, ct)
+        var table = (await uow.Tables.GetWithConfigurationAsync(roundCommand.TableId, ct))?.ToDomain()
             ?? throw new InvalidOperationException("Table not found.");
 
         var session = sessionStore.Get(roundCommand.TableId)
             ?? throw new InvalidOperationException("Table session not found.");
 
-        var round = session.CurrentRound;
-        if (round is null || round.Id != roundCommand.RoundId)
-            throw new InvalidOperationException("Round not found.");
-
-        if (request is IPlayerTurnCommand turnCommand)
+        var (response, round, initialStatus) = await transactionExecutor.ExecuteAsync(session, async token =>
         {
-            var activeHand = round.ActiveHand
-                ?? throw new InvalidOperationException("No active hand.");
+            var currentRound = session.CurrentRound;
+            if (currentRound is null || currentRound.Id != roundCommand.RoundId)
+                throw new InvalidOperationException("Round not found.");
 
-            if (activeHand.Id != turnCommand.HandId || activeHand.PlayerId != turnCommand.PlayerId)
-                throw new InvalidOperationException("It is not your turn for this hand.");
-        }
+            var statusBefore = currentRound.Status;
 
-        var shoe = session.CurrentShoe ?? shoeService.GetOrCreateShoe(session, table);
+            if (request is IPlayerTurnCommand turnCommand)
+            {
+                var activeHand = currentRound.ActiveHand
+                    ?? throw new InvalidOperationException("No active hand.");
 
-        context.Initialize(table, session, round, shoe, clock.UtcNow);
+                if (activeHand.Id != turnCommand.HandId || activeHand.PlayerId != turnCommand.PlayerId)
+                    throw new InvalidOperationException("It is not your turn for this hand.");
+            }
 
-        var snapshot = session.CreateSnapshot();
+            var shoe = session.CurrentShoe ?? shoeService.GetOrCreateShoe(session, table);
+            context.Initialize(table, session, currentRound, shoe, () => shoeService.DrawCard(session, table), clock.UtcNow);
 
-        TResponse response;
-        await uow.BeginTransactionAsync(ct);
-        try
-        {
-            response = await next();
-            await orchestrator.CompleteDealerTurnIfNeededAsync(session, round, shoe, ct);
-            await uow.CommitAsync(ct);
-        }
-        catch
-        {
-            session.RestoreSnapshot(snapshot);
-            await uow.RollbackAsync(ct);
-            throw;
-        }
+            var result = await next();
+            await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, currentRound, token);
+            return (result, currentRound, statusBefore);
+        }, ct);
 
         if (context.ShouldBroadcast)
         {
-            await orchestrator.BroadcastStateAsync(table, round, shoe, ct);
+            await orchestrator.BroadcastStateAsync(table, round, session.CurrentShoe, ct);
+            if (round.Status != initialStatus)
+            {
+                await orchestrator.BroadcastLobbyAsync(ct);
+            }
         }
 
         return response;

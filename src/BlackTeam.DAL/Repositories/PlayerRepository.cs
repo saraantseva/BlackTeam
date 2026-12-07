@@ -7,32 +7,37 @@ namespace BlackTeam.DAL.Repositories;
 
 internal sealed class PlayerRepository(BlackjackDbContext dbContext) : IPlayerRepository
 {
-    public async Task<Player?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<Player?> GetForUpdateAsync(Guid id, CancellationToken ct = default)
         => await dbContext.Players.FindAsync([id], ct);
 
-    public async Task<Player?> GetByIdAsync(Guid id, bool asNoTracking, CancellationToken ct = default)
-    {
-        if (!asNoTracking)
-            return await GetByIdAsync(id, ct);
-
-        return await dbContext.Players
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == id, ct);
-    }
-
-    public async Task<IReadOnlyList<Player>> GetByIdsAsync(
+    public async Task<IReadOnlyList<Player>> GetForUpdateAsync(
         IReadOnlyCollection<Guid> ids,
-        bool asNoTracking = true,
         CancellationToken ct = default)
     {
         if (ids.Count == 0)
             return [];
 
-        var query = dbContext.Players.Where(p => ids.Contains(p.Id));
-        if (asNoTracking)
-            query = query.AsNoTracking();
+        return await dbContext.Players
+            .Where(p => ids.Contains(p.Id))
+            .ToListAsync(ct);
+    }
 
-        return await query.ToListAsync(ct);
+    public async Task<Player?> GetReadOnlyByIdAsync(Guid id, CancellationToken ct = default)
+        => await dbContext.Players
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public async Task<IReadOnlyList<Player>> GetReadOnlyByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+            return [];
+
+        return await dbContext.Players
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .ToListAsync(ct);
     }
 
     public async Task<Player?> GetByUsernameOrEmailAsync(string usernameOrEmail, CancellationToken ct = default)
@@ -60,13 +65,11 @@ internal sealed class PlayerRepository(BlackjackDbContext dbContext) : IPlayerRe
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Player>> GetActiveAsync(CancellationToken ct = default)
-    {
-        return await dbContext.Players
+    public async Task<IReadOnlyList<Player>> GetActiveReadOnlyAsync(CancellationToken ct = default)
+        => await dbContext.Players
             .AsNoTracking()
             .Where(p => p.IsActive)
             .ToListAsync(ct);
-    }
 
     public async Task AddAsync(Player player, CancellationToken ct = default)
         => await dbContext.Players.AddAsync(player, ct);

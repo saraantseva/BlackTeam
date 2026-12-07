@@ -1,17 +1,22 @@
 ﻿using BlackTeam.Contracts;
-using BlackTeam.Contracts.AuthRequests;
 using BlackTeam.Contracts.Dtos;
+using BlackTeam.Contracts.Requests;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace BlackTeam.UI.Services;
 
 public sealed class GameClientService(
     NavigationManager nav,
+    HttpClient http,
     GameStateStore store,
     BrowserSessionStorage sessionStorage) : IAsyncDisposable
 {
     private readonly NavigationManager _nav = nav;
+    private readonly HttpClient _http = http;
     private readonly GameStateStore _store = store;
     private readonly BrowserSessionStorage _sessionStorage = sessionStorage;
     private readonly SemaphoreSlim _connectLock = new(1, 1);
@@ -22,17 +27,32 @@ public sealed class GameClientService(
 
     public async Task EnsureConnectedAsync()
     {
+        if (string.IsNullOrWhiteSpace(_authToken))
+            throw new InvalidOperationException("Player session is not authenticated.");
+
         if (_hub is not null && _hub.State != HubConnectionState.Disconnected)
             return;
 
         await _connectLock.WaitAsync();
         try
         {
-            if (_hub is not null && _hub.State != HubConnectionState.Disconnected)
-                return;
+            if (string.IsNullOrWhiteSpace(_authToken))
+                throw new InvalidOperationException("Player session is not authenticated.");
+
+            if (_hub is not null)
+            {
+                if (_hub.State != HubConnectionState.Disconnected)
+                    return;
+
+                await _hub.DisposeAsync();
+                _hub = null;
+            }
 
             _hub = new HubConnectionBuilder()
-                .WithUrl(_nav.ToAbsoluteUri(HubMethods.HubUrl))
+                .WithUrl(_nav.ToAbsoluteUri(HubMethods.HubUrl), options =>
+                {
+                    options.AccessTokenProvider = () => Task.FromResult(_authToken);
+                })
                 .WithAutomaticReconnect()
                 .Build();
 
@@ -53,25 +73,23 @@ public sealed class GameClientService(
 
             _hub.Reconnected += async _ =>
             {
-                if (!string.IsNullOrWhiteSpace(_authToken))
-                {
-                    try
-                    {
-                        var profile = await _hub.InvokeAsync<PlayerProfileDto>("Authenticate", _authToken);
-                        _store.SelectPlayer(profile);
+                if (string.IsNullOrWhiteSpace(_authToken))
+                    return;
 
-                        if (_store.CurrentTable is not null)
-                        {
-                            var state = await _hub.InvokeAsync<TableStateDto>(
-                                "JoinTable",
-                                new JoinTableRequest(_store.CurrentTable.TableId));
-                            _store.SetTableState(state);
-                        }
-                    }
-                    catch
+                try
+                {
+                    if (_store.CurrentTable is { } table)
                     {
-                        // Игнорируем ошибку автореконнекта
+                        var state = await _hub.InvokeAsync<TableStateDto>(
+                            "JoinTable",
+                            new JoinTableRequest(table.TableId));
+                        _store.SetTableState(state);
                     }
+                }
+                catch (Exception ex)
+                {
+                    _store.SetTableState(null);
+                    _store.SetError(CleanHubError(ex.Message));
                 }
             };
 
@@ -87,9 +105,26 @@ public sealed class GameClientService(
     {
         try
         {
-            await EnsureConnectedAsync();
             _store.SetError(null);
-            var auth = await _hub!.InvokeAsync<AuthResultDto>("Register", new RegisterRequest(username, email, password));
+            await DisconnectHubAsync();
+
+            using var response = await _http.PostAsJsonAsync(
+                "api/auth/register",
+                new RegisterRequest(username, email, password));
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _store.SetError(await ReadErrorMessageAsync(response));
+                return false;
+            }
+
+            var auth = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+            if (auth is null)
+            {
+                _store.SetError("Ошибка чтения ответа сервера.");
+                return false;
+            }
+
             _authToken = auth.Token;
             await _sessionStorage.SetSessionTokenAsync(auth.Token);
             _store.SelectPlayer(auth.Player);
@@ -97,7 +132,7 @@ public sealed class GameClientService(
         }
         catch (Exception ex)
         {
-            _store.SetError(CleanHubError(ex.Message));
+            _store.SetError(ex.Message);
             return false;
         }
     }
@@ -106,9 +141,26 @@ public sealed class GameClientService(
     {
         try
         {
-            await EnsureConnectedAsync();
             _store.SetError(null);
-            var auth = await _hub!.InvokeAsync<AuthResultDto>("Login", new LoginRequest(usernameOrEmail, password));
+            await DisconnectHubAsync();
+
+            using var response = await _http.PostAsJsonAsync(
+                "api/auth/login",
+                new LoginRequest(usernameOrEmail, password));
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _store.SetError(await ReadErrorMessageAsync(response));
+                return false;
+            }
+
+            var auth = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+            if (auth is null)
+            {
+                _store.SetError("Ошибка чтения ответа сервера.");
+                return false;
+            }
+
             _authToken = auth.Token;
             await _sessionStorage.SetSessionTokenAsync(auth.Token);
             _store.SelectPlayer(auth.Player);
@@ -116,7 +168,7 @@ public sealed class GameClientService(
         }
         catch (Exception ex)
         {
-            _store.SetError(CleanHubError(ex.Message));
+            _store.SetError(ex.Message);
             return false;
         }
     }
@@ -129,44 +181,53 @@ public sealed class GameClientService(
 
         try
         {
-            await EnsureConnectedAsync();
-            var player = await _hub!.InvokeAsync<PlayerProfileDto>("Authenticate", _authToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/me");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authToken);
+
+            using var response = await _http.SendAsync(request);
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ||
+                !response.IsSuccessStatusCode)
+            {
+                await ClearLocalSessionAsync();
+                return false;
+            }
+
+            var player = await response.Content.ReadFromJsonAsync<PlayerProfileDto>();
+            if (player is null)
+            {
+                await ClearLocalSessionAsync();
+                return false;
+            }
+
             _store.SelectPlayer(player);
             return true;
         }
         catch
         {
-            _authToken = null;
-            await _sessionStorage.ClearSessionTokenAsync();
-            _store.ClearPlayer();
+            await ClearLocalSessionAsync();
             return false;
         }
     }
 
     public async Task ClearPlayerSessionAsync()
     {
-        if (IsConnected)
-        {
-            try
-            {
-                await _hub!.InvokeAsync("ClearSession");
-            }
-            catch
-            {
-                // Игнорируем
-            }
-        }
-
-        _authToken = null;
-        await _sessionStorage.ClearSessionTokenAsync();
-        _store.ClearPlayer();
+        await DisconnectHubAsync();
+        await ClearLocalSessionAsync();
     }
 
     public async Task LoadLobbyAsync()
     {
-        await EnsureConnectedAsync();
-        var lobby = await _hub!.InvokeAsync<IReadOnlyList<LobbyTableDto>>("GetLobby");
-        _store.SetLobby(lobby);
+        try
+        {
+            await EnsureConnectedAsync();
+            _store.SetError(null);
+            var lobby = await _hub!.InvokeAsync<IReadOnlyList<LobbyTableDto>>("GetLobby");
+            _store.SetLobby(lobby);
+        }
+        catch (Exception ex)
+        {
+            _store.SetError(CleanHubError(ex.Message));
+        }
     }
 
     public async Task<bool> JoinTableAsync(Guid tableId)
@@ -191,11 +252,18 @@ public sealed class GameClientService(
         try
         {
             if (IsConnected)
-                await _hub!.InvokeAsync("LeaveTable", new JoinTableRequest(tableId));
+            {
+                var updatedProfile = await _hub!.InvokeAsync<PlayerProfileDto?>(
+                    "LeaveTable",
+                    new JoinTableRequest(tableId));
+
+                if (updatedProfile is not null)
+                    _store.UpdateBalance(updatedProfile);
+            }
         }
         catch
         {
-            // Игнорируем
+            // Игнорируем ошибку сети при выходе
         }
         finally
         {
@@ -238,6 +306,60 @@ public sealed class GameClientService(
         }
     }
 
+    private async Task DisconnectHubAsync()
+    {
+        await _connectLock.WaitAsync();
+        try
+        {
+            if (_hub is null)
+                return;
+
+            try
+            {
+                if (_hub.State != HubConnectionState.Disconnected)
+                    await _hub.StopAsync();
+            }
+            catch
+            {
+                // Игнорируем ошибки остановки разорванного соединения
+            }
+            finally
+            {
+                await _hub.DisposeAsync();
+                _hub = null;
+            }
+        }
+        finally
+        {
+            _connectLock.Release();
+        }
+    }
+
+    private async Task ClearLocalSessionAsync()
+    {
+        _authToken = null;
+        await _sessionStorage.ClearSessionTokenAsync();
+        _store.ClearPlayer();
+    }
+
+    private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>();
+            if (!string.IsNullOrWhiteSpace(problem?.Detail))
+                return problem.Detail;
+            if (!string.IsNullOrWhiteSpace(problem?.Title))
+                return problem.Title;
+        }
+        catch
+        {
+            // Тело ответа не является JSON ProblemDetails
+        }
+
+        return $"Ошибка запроса ({(int)response.StatusCode}).";
+    }
+
     private static string CleanHubError(string message)
     {
         const string prefix = "An unexpected error occurred invoking";
@@ -249,8 +371,9 @@ public sealed class GameClientService(
 
     public async ValueTask DisposeAsync()
     {
-        if (_hub is not null)
-            await _hub.DisposeAsync();
+        await DisconnectHubAsync();
         _connectLock.Dispose();
     }
+
+    private sealed record ProblemDetailsResponse(string? Title, string? Detail);
 }

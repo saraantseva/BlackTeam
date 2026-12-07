@@ -1,0 +1,177 @@
+﻿@using System.Globalization
+@using BlackTeam.Contracts.Statuses
+
+@{
+    var isMe = Seat.PlayerId == MyPlayerId;
+    var isDisconnected = Seat.Status == SeatStatuses.Disconnected;
+    var hasActiveTurn = RoundStatus == RoundStatuses.PlayerTurn &&
+                        Seat.Hands.Any(h => h.Id == ActiveHandId);
+
+    var seatTotalBet = Seat.Hands.Sum(h => h.Bets.Sum(b => b.Amount));
+    var seatTotalPayout = Seat.Hands.Sum(h => h.Bets.Sum(b => b.Payout ?? 0m));
+    var allDoubled = Seat.Hands.Count > 0 && Seat.Hands.All(h => h.IsDoubled);
+
+    var vectorStyle = TableViewHelper.BuildDealerVectorStyle(Seat.LeftPct, Seat.TopPct);
+
+    var showCornerChips = ChipPhase switch
+    {
+        ChipPhase.CollectingToDealer => seatTotalBet > 0,
+        ChipPhase.AtDealerPot => false,
+        ChipPhase.ReturningToWinners => seatTotalPayout > 0,
+        _ => RoundStatus == RoundStatuses.Betting
+            ? seatTotalBet > 0
+            : IsRoundVisuallyCompleted && seatTotalPayout > 0
+    };
+
+    var chipAmount = IsRoundVisuallyCompleted && seatTotalPayout > 0
+        ? seatTotalPayout
+        : seatTotalBet;
+
+    var cornerChips = showCornerChips ? TableViewHelper.DecomposeChips(chipAmount) : [];
+    var chipAnimClass = ChipPhase switch
+    {
+        ChipPhase.CollectingToDealer => "bj-chips-collect",
+        ChipPhase.ReturningToWinners => "bj-chips-return",
+        _ => null
+    };
+}
+
+<div class="bj-seat-slot"
+     style="left: @(Seat.LeftPct.ToString("0.##", CultureInfo.InvariantCulture))%; top: @(Seat.TopPct.ToString("0.##", CultureInfo.InvariantCulture))%;">
+
+    @if (hasActiveTurn && RemainingTurnSeconds.HasValue)
+    {
+        var sec = RemainingTurnSeconds.Value;
+        <div class="position-absolute start-50 translate-middle-x"
+             style="bottom: calc(100% + 6px); white-space: nowrap; z-index: 10;">
+            <span class="badge rounded-pill shadow @(sec <= 10 ? "bg-danger" : "bg-warning text-dark")">
+                @sec сек
+            </span>
+        </div>
+    }
+
+    <div class="bj-seat-card @(isMe ? "bj-seat-me" : "") @(hasActiveTurn ? "bj-seat-active" : "") @(isDisconnected ? "opacity-75" : "")">
+
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div class="fw-bold small">
+                @Seat.Username
+                @if (isMe)
+                {
+                    <span class="badge bg-info text-dark ms-1">Вы</span>
+                }
+                @if (isDisconnected)
+                {
+                    <span class="badge bg-secondary ms-1">@GameLocalization.SeatStatus(Seat.Status)</span>
+                }
+            </div>
+
+            <div class="bj-seat-bet-corner">
+                @if (showCornerChips)
+                {
+                    <ChipStack Chips="cornerChips" AnimationClass="@chipAnimClass" Style="@vectorStyle" />
+                }
+                @if (seatTotalBet > 0 && RoundStatus is not (RoundStatuses.Completed or RoundStatuses.Cancelled))
+                {
+                    <span class="bj-chip-total">
+                        @seatTotalBet.ToString("0.##")$@(allDoubled ? " (x2)" : "")
+                    </span>
+                }
+            </div>
+        </div>
+
+        @foreach (var hand in Seat.Hands)
+        {
+            var isHandTurn = RoundStatus == RoundStatuses.PlayerTurn && ActiveHandId == hand.Id;
+            var handBet = hand.Bets.Sum(b => b.Amount);
+            var handPayout = hand.Bets.Sum(b => b.Payout ?? 0m);
+            var baseMainBet = hand.Bets.FirstOrDefault(b => b.Type == "Main")?.Amount ?? 0m;
+            var canAffordExtra = baseMainBet > 0m && MyBankroll >= baseMainBet;
+
+            <div class="@(Seat.Hands.Count > 1 ? "border-top border-light border-opacity-25 pt-2 mt-2" : "")">
+                <div class="bj-cards-fan">
+                    @for (int cIdx = 0; cIdx < hand.Cards.Count; cIdx++)
+                    {
+                        var card = hand.Cards[cIdx];
+                        <CardView @key="@($"hand-{hand.Id}-{cIdx}-{card.Rank}-{card.Suit}")"
+                                  Card="card"
+                                  AnimateDeal="true"
+                                  DealDelayMs="@(cIdx < 2 ? cIdx * 100 : 0)" />
+                    }
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-1 small">
+                    <span>
+                        Очки: <b>@hand.Value</b> @(hand.IsSoft ? "(мягкая)" : "")
+                        @if (Seat.Hands.Count > 1 && handBet > 0 && RoundStatus is not (RoundStatuses.Completed or RoundStatuses.Cancelled))
+                        {
+                            <span class="text-white-50 ms-1">
+                                (@handBet.ToString("0.##")$@(hand.IsDoubled ? " x2" : ""))
+                            </span>
+                        }
+                    </span>
+                    <span class="badge @(isHandTurn ? "bg-warning text-dark" : "bg-dark")">
+                        @GameLocalization.HandStatus(hand.Status)
+                    </span>
+                </div>
+
+                @if (IsRoundVisuallyCompleted && hand.Status == HandStatuses.Settled)
+                {
+                    <div class="mt-1 d-flex justify-content-between align-items-center small">
+                        <span class="badge @(handPayout > handBet ? "bg-success" : handPayout == handBet ? "bg-secondary" : "bg-danger")">
+                            Выплата: @handPayout.ToString("0.##") $
+                        </span>
+                    </div>
+                }
+
+                @if (isHandTurn && isMe && RoundId.HasValue)
+                {
+                    <div class="mt-2 pt-2 border-top border-light border-opacity-25">
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-primary py-0 px-2 flex-fill"
+                                    disabled="@Busy"
+                                    @onclick="() => OnHandAction.InvokeAsync((PlayerHandAction.Hit, hand.Id))">
+                                Взять
+                            </button>
+                            <button class="btn btn-sm btn-light py-0 px-2 flex-fill"
+                                    disabled="@Busy"
+                                    @onclick="() => OnHandAction.InvokeAsync((PlayerHandAction.Stand, hand.Id))">
+                                Хватит
+                            </button>
+                            <button class="btn btn-sm btn-warning py-0 px-2 flex-fill"
+                                    disabled="@(Busy || !hand.CanDouble || !canAffordExtra)"
+                                    title="@(!canAffordExtra && hand.CanDouble ? "Недостаточно средств на балансе" : null)"
+                                    @onclick="() => OnHandAction.InvokeAsync((PlayerHandAction.Double, hand.Id))">
+                                x2
+                            </button>
+                            <button class="btn btn-sm btn-info py-0 px-2 flex-fill"
+                                    disabled="@(Busy || !hand.CanSplit || !canAffordExtra)"
+                                    title="@(!canAffordExtra && hand.CanSplit ? "Недостаточно средств на балансе" : null)"
+                                    @onclick="() => OnHandAction.InvokeAsync((PlayerHandAction.Split, hand.Id))">
+                                Сплит
+                            </button>
+                        </div>
+                        <button class="btn btn-sm btn-danger w-100 py-0 mt-1"
+                                disabled="@(Busy || !hand.CanSurrender)"
+                                @onclick="() => OnHandAction.InvokeAsync((PlayerHandAction.Surrender, hand.Id))">
+                            Сдаться
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PositionedSeat Seat { get; set; } = default!;
+    [Parameter] public Guid MyPlayerId { get; set; }
+    [Parameter] public decimal MyBankroll { get; set; }
+    [Parameter] public Guid? RoundId { get; set; }
+    [Parameter, EditorRequired] public string RoundStatus { get; set; } = string.Empty;
+    [Parameter] public Guid? ActiveHandId { get; set; }
+    [Parameter] public bool IsRoundVisuallyCompleted { get; set; }
+    [Parameter] public int? RemainingTurnSeconds { get; set; }
+    [Parameter] public ChipPhase ChipPhase { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<(PlayerHandAction Action, Guid HandId)> OnHandAction { get; set; }
+}

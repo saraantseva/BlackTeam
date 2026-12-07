@@ -1,7 +1,7 @@
-﻿using BlackTeam.BLL.Abstractions.Messaging;
+﻿
 using System.Collections.Concurrent;
 
-namespace BlackTeam.BLL.Services.Session;
+namespace BlackTeam.UI.Server.Services;
 
 public sealed class InMemoryConnectionRegistry : IConnectionRegistry
 {
@@ -14,10 +14,14 @@ public sealed class InMemoryConnectionRegistry : IConnectionRegistry
             (_, old) => old with { PlayerId = playerId });
 
     public void SetTable(string connectionId, Guid? tableId)
-        => _connections.AddOrUpdate(
-            connectionId,
-            _ => new ConnectionInfo(Guid.Empty, tableId),
-            (_, old) => old with { TableId = tableId });
+    {
+        while (_connections.TryGetValue(connectionId, out var current))
+        {
+            var updated = current with { TableId = tableId };
+            if (_connections.TryUpdate(connectionId, updated, current))
+                return;
+        }
+    }
 
     public ConnectionInfo? Get(string connectionId)
         => _connections.TryGetValue(connectionId, out var info) ? info : null;

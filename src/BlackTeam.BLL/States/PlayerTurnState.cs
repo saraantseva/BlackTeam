@@ -30,6 +30,7 @@ public sealed class PlayerTurnState : RoundState
 
         return this;
     }
+
     public override RoundStatus Status => RoundStatus.PlayerTurn;
 
     public override RoundState Hit(GameRound round, Func<Card> draw)
@@ -47,18 +48,19 @@ public sealed class PlayerTurnState : RoundState
 
     public override RoundState Stand(GameRound round)
     {
-        round.ActiveHand!.MarkStood();
+        var hand = round.ActiveHand
+            ?? throw new InvalidOperationException("No active hand.");
+
+        hand.MarkStood();
         return Advance(round);
     }
 
     public override RoundState Split(GameRound round, Func<Card> draw)
     {
-        var hand = round.ActiveHand!;
+        var hand = round.ActiveHand
+            ?? throw new InvalidOperationException("No active hand.");
 
-        if (!hand.CanSplit)
-            throw new InvalidOperationException("Split is not allowed.");
-        if (round.SplitCountFor(hand.PlayerId) >= round.Configuration.MaxSplits)
-            throw new InvalidOperationException("Max splits reached.");
+        round.EnsureCanSplit(hand);
 
         var splitHand = hand.Split(round.NextHandIndexFor(hand.PlayerId));
         round.AddHand(splitHand);
@@ -66,17 +68,26 @@ public sealed class PlayerTurnState : RoundState
         hand.AddCard(draw());
         splitHand.AddCard(draw());
 
+        if (splitHand.Value == 21)
+        {
+            splitHand.MarkStood();
+        }
+
+        if (hand.Value == 21)
+        {
+            hand.MarkStood();
+            return Advance(round);
+        }
+
         return this;
     }
 
     public override RoundState Double(GameRound round, Func<Card> draw)
     {
-        var hand = round.ActiveHand!;
+        var hand = round.ActiveHand
+            ?? throw new InvalidOperationException("No active hand.");
 
-        if (!hand.CanDouble)
-            throw new InvalidOperationException("Double is not allowed.");
-        if (hand.ParentHandId is not null && !round.Configuration.AllowDoubleAfterSplit)
-            throw new InvalidOperationException("Double after split is not allowed.");
+        round.EnsureCanDouble(hand);
 
         hand.DoubleMainBet();
         hand.AddCard(draw());
@@ -95,12 +106,10 @@ public sealed class PlayerTurnState : RoundState
 
     public override RoundState Surrender(GameRound round)
     {
-        if (!round.Configuration.AllowSurrender)
-            throw new InvalidOperationException("Surrender is not allowed.");
+        var hand = round.ActiveHand
+            ?? throw new InvalidOperationException("No active hand.");
 
-        var hand = round.ActiveHand!;
-        if (hand.CardCount != 2 || hand.WasActed)
-            throw new InvalidOperationException("Surrender only as first action.");
+        round.EnsureCanSurrender(hand);
 
         hand.MarkSurrendered();
         return Advance(round);

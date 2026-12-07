@@ -9,4 +9,7 @@ public interface IUnitOfWork : IAsyncDisposable
     Task BeginTransactionAsync(CancellationToken ct = default);
     Task CommitAsync(CancellationToken ct = default);
     Task RollbackAsync(CancellationToken ct = default);
+    bool IsConcurrencyException(Exception exception);
+    bool IsUniqueConstraintViolation(Exception exception);
+    void ClearChangeTracker();
 }

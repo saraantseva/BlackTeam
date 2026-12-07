@@ -14,9 +14,12 @@ public sealed class Bet
 
     private Bet() { }
 
-    public Bet(Guid handId, Guid playerId, 
+    public Bet(Guid handId, Guid playerId,
         BetType type, decimal amount)
     {
+        if (amount <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Bet amount must be positive.");
+
         Id = Guid.NewGuid();
         HandId = handId;
         PlayerId = playerId;
@@ -34,6 +37,9 @@ public sealed class Bet
     public void MarkWon(decimal multiplier)
     {
         EnsureNotSettled();
+        if (multiplier <= 1m)
+            throw new ArgumentOutOfRangeException(nameof(multiplier), "Win payout multiplier must be greater than 1.");
+
         Status = BetStatus.Won;
         Payout = Amount * multiplier;
     }

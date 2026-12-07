@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Services.Game;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
@@ -16,21 +17,22 @@ public sealed class GetLobbyQueryHandler(
         var tables = await uow.Tables.GetActiveWithConfigurationAsync(ct);
         var result = new List<LobbyTableDto>(tables.Count);
 
-        foreach (var t in tables)
+        foreach (var tableEntity in tables)
         {
-            var summary = tableManager.GetLobbySummary(t.Id);
+            var table = tableEntity.ToDomain();
+            var summary = tableManager.GetLobbySummary(table.Id);
 
             result.Add(new LobbyTableDto(
-                Id: t.Id,
-                Name: t.Name,
-                MinBet: t.Configuration.MinBet,
-                MaxBet: t.Configuration.MaxBet,
-                DeckCount: t.Configuration.DeckCount,
-                DealerHitsSoft17: t.Configuration.DealerHitsSoft17,
-                AllowSurrender: t.Configuration.AllowSurrender,
-                AllowDoubleAfterSplit: t.Configuration.AllowDoubleAfterSplit,
-                MaxSplits: t.Configuration.MaxSplits,
-                IsActive: t.IsActive,
+                Id: table.Id,
+                Name: table.Name,
+                MinBet: table.Rules.MinBet,
+                MaxBet: table.Rules.MaxBet,
+                DeckCount: table.Rules.DeckCount,
+                DealerHitsSoft17: table.Rules.DealerHitsSoft17,
+                AllowSurrender: table.Rules.AllowSurrender,
+                AllowDoubleAfterSplit: table.Rules.AllowDoubleAfterSplit,
+                MaxSplits: table.Rules.MaxSplits,
+                IsActive: table.IsActive,
                 CurrentRoundStatus: summary.CurrentRoundStatus,
                 PlayersCount: summary.PlayersCount));
         }

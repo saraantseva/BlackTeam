@@ -5,22 +5,11 @@ namespace BlackTeam.UI.Services;
 public sealed class GameStateStore
 {
     public PlayerProfileDto? CurrentPlayer { get; private set; }
-    public IReadOnlyList<PlayerProfileDto> AvailablePlayers { get; private set; } = Array.Empty<PlayerProfileDto>();
     public IReadOnlyList<LobbyTableDto> LobbyTables { get; private set; } = Array.Empty<LobbyTableDto>();
     public TableStateDto? CurrentTable { get; private set; }
     public string? ErrorMessage { get; private set; }
 
     public event Action? OnChange;
-
-    public void SetPlayers(IReadOnlyList<PlayerProfileDto> players)
-    {
-        AvailablePlayers = players;
-        if (CurrentPlayer is not null)
-        {
-            CurrentPlayer = players.FirstOrDefault(p => p.Id == CurrentPlayer.Id) ?? CurrentPlayer;
-        }
-        Notify();
-    }
 
     public void SelectPlayer(PlayerProfileDto player)
     {
@@ -46,8 +35,11 @@ public sealed class GameStateStore
 
     public void SetTableState(TableStateDto? state)
     {
+        var tableChanged = state is null || CurrentTable?.TableId != state.TableId;
         CurrentTable = state;
-        ErrorMessage = null;
+
+        if (tableChanged)
+            ErrorMessage = null;
 
         if (state is not null && CurrentPlayer is not null)
         {
@@ -65,8 +57,6 @@ public sealed class GameStateStore
         Notify();
     }
 
-    private void Notify() => OnChange?.Invoke();
-
     public void ClearPlayer()
     {
         CurrentPlayer = null;
@@ -74,4 +64,6 @@ public sealed class GameStateStore
         ErrorMessage = null;
         Notify();
     }
+
+    private void Notify() => OnChange?.Invoke();
 }

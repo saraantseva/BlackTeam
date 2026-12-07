@@ -1,0 +1,28 @@
+﻿@using System.Globalization
+
+@{
+    var shoeFillPct = TotalCards > 0
+        ? Math.Clamp((double)CardsRemaining / TotalCards * 100.0, 4.0, 100.0)
+        : 0.0;
+}
+
+<div class="bj-shoe-box" title="Осталось карт в шузе: @CardsRemaining из @TotalCards">
+    <div class="bj-shoe-body">
+        <div class="bj-shoe-deck"
+             style="height: @(shoeFillPct.ToString("0.#", CultureInfo.InvariantCulture))%;">
+        </div>
+        @if (Animating)
+        {
+            <div class="bj-shoe-flying-card"></div>
+        }
+    </div>
+    <div class="bj-shoe-label">
+        @CardsRemaining / @TotalCards
+    </div>
+</div>
+
+@code {
+    [Parameter] public int CardsRemaining { get; set; }
+    [Parameter] public int TotalCards { get; set; }
+    [Parameter] public bool Animating { get; set; }
+}

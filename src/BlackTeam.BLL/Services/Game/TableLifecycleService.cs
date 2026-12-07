@@ -1,10 +1,11 @@
 ﻿using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Enums;
+using BlackTeam.BLL.Options;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.BLL.Services.Session;
-using BlackTeam.Contracts;
 using BlackTeam.DAL.Abstractions;
-using BlackTeam.DAL.Entities;
+using Microsoft.Extensions.Options;
 
 namespace BlackTeam.BLL.Services.Game;
 
@@ -12,16 +13,21 @@ public sealed class TableLifecycleService(
     IClock clock,
     IUnitOfWork uow,
     ITableSessionStore sessionStore,
+    ITableTransactionExecutor transactionExecutor,
     ShoeService shoeService,
+    IOptions<TableTimeoutOptions> timeouts,
+    PlayerWalletService walletService,
     RoundOrchestrator orchestrator)
 {
+    private readonly TableTimeoutOptions _timeouts = timeouts.Value;
+
     public async Task LeaveTableAsync(Guid tableId, Guid playerId, CancellationToken ct = default)
     {
         var session = sessionStore.Get(tableId);
         if (session is null)
             return;
 
-        var table = await uow.Tables.GetWithConfigurationAsync(tableId, ct);
+        var table = (await uow.Tables.GetWithConfigurationAsync(tableId, ct))?.ToDomain();
         var (removed, sessionCleared) = await RemovePlayerInternalAsync(table, session, playerId, ct);
         if (!removed)
             return;
@@ -49,7 +55,8 @@ public sealed class TableLifecycleService(
         if (expiredPlayerIds.Count == 0 && !isRoundTimedOut)
             return;
 
-        var table = await uow.Tables.GetWithConfigurationAsync(tableId, ct);
+        var initialRoundStatus = session.CurrentRound?.Status;
+        var table = (await uow.Tables.GetWithConfigurationAsync(tableId, ct))?.ToDomain();
         var anySeatRemoved = false;
         var tableChanged = false;
         var sessionCleared = false;
@@ -70,9 +77,9 @@ public sealed class TableLifecycleService(
             }
         }
 
-        if (!sessionCleared && table is not null && session.CurrentRound is { } round)
+        if (!sessionCleared && table is not null && session.CurrentRound is not null)
         {
-            if (await ProcessRoundTimeoutInternalAsync(table, session, round, now, ct))
+            if (await ProcessRoundTimeoutInternalAsync(table, session, now, ct))
                 tableChanged = true;
         }
 
@@ -83,7 +90,8 @@ public sealed class TableLifecycleService(
             await orchestrator.BroadcastStateAsync(table, roundCh, shoe, ct);
         }
 
-        if (anySeatRemoved)
+        var roundStatusChanged = sessionCleared || session.CurrentRound?.Status != initialRoundStatus;
+        if (anySeatRemoved || roundStatusChanged)
             await orchestrator.BroadcastLobbyAsync(ct);
     }
 
@@ -101,57 +109,73 @@ public sealed class TableLifecycleService(
             .GroupBy(b => b.PlayerId)
             .ToDictionary(g => g.Key, g => g.Sum(b => b.Amount));
 
-        var players = await uow.Players.GetByIdsAsync(refundsByPlayer.Keys, asNoTracking: false, ct);
-        foreach (var player in players)
-        {
-            if (refundsByPlayer.TryGetValue(player.Id, out var refund))
-                player.AddPayout(refund);
-        }
+        await walletService.CreditPayoutsAsync(refundsByPlayer, ct);
 
         foreach (var bet in placedBets)
             bet.MarkRefunded();
     }
 
     private async Task<(bool Removed, bool SessionCleared)> RemovePlayerInternalAsync(
-        GameTable? table,
+        TableInfo? table,
         TableSession session,
         Guid playerId,
         CancellationToken ct)
     {
-        var removed = false;
-        var sessionCleared = false;
         var now = clock.UtcNow;
 
-        await ExecuteInTransactionAsync(session, async () =>
+        var (removed, sessionCleared) = await transactionExecutor.ExecuteAsync(session, async token =>
         {
             var (seatRemoved, remainingSeats) = session.RemoveSeat(playerId);
             if (!seatRemoved)
-                return;
+                return (false, false);
 
-            removed = true;
             var round = session.CurrentRound;
 
             if (remainingSeats.Count == 0)
             {
                 if (round is not null && round.Status is not (RoundStatus.Completed or RoundStatus.Cancelled))
-                    await RefundAllPlacedBetsAsync(round, ct);
+                {
+                    if (round.Status == RoundStatus.Betting)
+                    {
+                        await RefundAllPlacedBetsAsync(round, token);
+                        round.Cancel(now);
+                    }
+                    else if (round.Status == RoundStatus.PlayerTurn)
+                    {
+                        foreach (var activePlayerId in round.Hands
+                                     .Where(h => h.Status == HandStatus.Active)
+                                     .Select(h => h.PlayerId)
+                                     .Distinct()
+                                     .ToList())
+                        {
+                            round.ForfeitPlayerHands(activePlayerId, now);
+                        }
 
-                sessionCleared = true;
-                return;
+                        await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, token);
+                    }
+                    else if (round.Status == RoundStatus.DealerTurn)
+                    {
+                        await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, token);
+                    }
+                }
+
+                return (true, true);
             }
 
             if (round is null)
-                return;
+                return (true, false);
 
             if (round.Status == RoundStatus.Betting)
             {
-                await HandleBettingPlayerLeftAsync(table, session, round, playerId, remainingSeats, now, ct);
+                await HandleBettingPlayerLeftAsync(table, session, round, playerId, remainingSeats, now, token);
             }
-            else if (round.Status == RoundStatus.PlayerTurn && session.CurrentShoe is { } shoe)
+            else if (round.Status == RoundStatus.PlayerTurn)
             {
                 round.ForfeitPlayerHands(playerId, now);
-                await orchestrator.CompleteDealerTurnIfNeededAsync(session, round, shoe, ct);
+                await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, token);
             }
+
+            return (true, false);
         }, ct);
 
         if (sessionCleared)
@@ -161,7 +185,7 @@ public sealed class TableLifecycleService(
     }
 
     private async Task HandleBettingPlayerLeftAsync(
-        GameTable? table,
+        TableInfo? table,
         TableSession session,
         GameRound round,
         Guid playerId,
@@ -172,7 +196,7 @@ public sealed class TableLifecycleService(
         if (remainingSeats.Count < 2)
         {
             await RefundAllPlacedBetsAsync(round, ct);
-            round.Hands.RemoveAll(h => h.PlayerId == playerId);
+            round.WithdrawPlayerBet(playerId, now);
             round.Cancel(now);
             return;
         }
@@ -184,13 +208,12 @@ public sealed class TableLifecycleService(
             var refund = placedBets.Sum(b => b.Amount);
             if (refund > 0)
             {
-                var player = await uow.Players.GetByIdAsync(playerId, ct);
-                player?.AddPayout(refund);
+                await walletService.CreditPayoutAsync(playerId, refund, ct);
                 foreach (var b in placedBets)
                     b.MarkRefunded();
             }
 
-            round.Hands.Remove(hand);
+            round.WithdrawPlayerBet(playerId, now);
         }
 
         if (table is null)
@@ -204,92 +227,75 @@ public sealed class TableLifecycleService(
 
         if (activeIds.Count >= 2 && activeIds.All(betIds.Contains))
         {
-            var shoe = session.CurrentShoe ?? shoeService.GetOrCreateShoe(session, table);
             round.CloseBetting(now);
-            round.DealInitialCards(shoe.Draw, now);
-            await orchestrator.CompleteDealerTurnIfNeededAsync(session, round, shoe, ct);
+            round.DealInitialCards(() => shoeService.DrawCard(session, table), now);
+            await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, ct);
         }
     }
 
     private async Task<bool> ProcessRoundTimeoutInternalAsync(
-        GameTable table,
+        TableInfo table,
         TableSession session,
-        GameRound round,
         DateTime now,
         CancellationToken ct)
     {
-        var bettingTimedOut = round.Status == RoundStatus.Betting &&
-                              now - round.PhaseStartedAt >= SessionTimeouts.BettingTimeout;
-        var turnTimedOut = round.Status == RoundStatus.PlayerTurn &&
-                           round.ActiveHand is not null &&
-                           now - round.PhaseStartedAt >= SessionTimeouts.PlayerTurnTimeout;
-
-        if (!bettingTimedOut && !turnTimedOut)
+        if (!IsRoundTimedOut(session.CurrentRound, now))
             return false;
 
-        var shoe = session.CurrentShoe ?? shoeService.GetOrCreateShoe(session, table);
-
-        await ExecuteInTransactionAsync(session, async () =>
+        return await transactionExecutor.ExecuteAsync(session, async token =>
         {
+            var round = session.CurrentRound;
+            if (round is null)
+                return false;
+
+            var bettingTimedOut = round.Status == RoundStatus.Betting &&
+                                  now - round.PhaseStartedAt >= _timeouts.BettingTimeout;
+            var turnTimedOut = round.Status == RoundStatus.PlayerTurn &&
+                               round.ActiveHand is not null &&
+                               now - round.PhaseStartedAt >= _timeouts.PlayerTurnTimeout;
+
             if (bettingTimedOut)
             {
                 if (round.PlayerCount >= 2)
                 {
                     round.CloseBetting(now);
-                    round.DealInitialCards(shoe.Draw, now);
-                    await orchestrator.CompleteDealerTurnIfNeededAsync(session, round, shoe, ct);
+                    round.DealInitialCards(() => shoeService.DrawCard(session, table), now);
+                    await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, token);
                 }
                 else
                 {
-                    await RefundAllPlacedBetsAsync(round, ct);
+                    await RefundAllPlacedBetsAsync(round, token);
                     round.Cancel(now);
                 }
+
+                return true;
             }
-            else if (turnTimedOut)
+
+            if (turnTimedOut)
             {
                 round.Stand(now);
-                await orchestrator.CompleteDealerTurnIfNeededAsync(session, round, shoe, ct);
+                await orchestrator.CompleteDealerTurnIfNeededAsync(session, table, round, token);
+                return true;
             }
+
+            return false;
         }, ct);
-
-        return true;
     }
 
-    private async Task ExecuteInTransactionAsync(
-        TableSession session,
-        Func<Task> action,
-        CancellationToken ct)
-    {
-        var snapshot = session.CreateSnapshot();
-
-        await uow.BeginTransactionAsync(ct);
-        try
-        {
-            await action();
-            await uow.CommitAsync(ct);
-        }
-        catch
-        {
-            session.RestoreSnapshot(snapshot);
-            await uow.RollbackAsync(ct);
-            throw;
-        }
-    }
-
-    private static List<Guid> GetExpiredDisconnectedPlayerIds(TableSession session, DateTime now)
+    private List<Guid> GetExpiredDisconnectedPlayerIds(TableSession session, DateTime now)
         => session.GetSeatsSnapshot()
             .Where(s => s.Status == SeatStatus.Disconnected
                         && s.DisconnectedAt.HasValue
-                        && now - s.DisconnectedAt.Value >= SessionTimeouts.DisconnectGracePeriod)
+                        && now - s.DisconnectedAt.Value >= _timeouts.DisconnectGracePeriod)
             .Select(s => s.PlayerId)
             .ToList();
 
-    private static bool IsRoundTimedOut(GameRound? round, DateTime now)
+    private bool IsRoundTimedOut(GameRound? round, DateTime now)
         => round is not null && round.Status switch
         {
-            RoundStatus.Betting => now - round.PhaseStartedAt >= SessionTimeouts.BettingTimeout,
+            RoundStatus.Betting => now - round.PhaseStartedAt >= _timeouts.BettingTimeout,
             RoundStatus.PlayerTurn => round.ActiveHand is not null &&
-                                      now - round.PhaseStartedAt >= SessionTimeouts.PlayerTurnTimeout,
+                                      now - round.PhaseStartedAt >= _timeouts.PlayerTurnTimeout,
             _ => false
         };
 }

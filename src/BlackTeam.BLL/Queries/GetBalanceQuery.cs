@@ -11,7 +11,7 @@ public sealed class GetBalanceQueryHandler(IUnitOfWork uow)
 {
     public async Task<PlayerProfileDto> Handle(GetBalanceQuery query, CancellationToken ct)
     {
-        var player = await uow.Players.GetByIdAsync(query.PlayerId, ct)
+        var player = await uow.Players.GetReadOnlyByIdAsync(query.PlayerId, ct)
             ?? throw new InvalidOperationException("Player not found.");
 
         return new PlayerProfileDto(player.Id, player.Username, player.Bankroll);

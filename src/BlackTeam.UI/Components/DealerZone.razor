@@ -1,0 +1,67 @@
+﻿@using BlackTeam.Contracts.Dtos
+
+@{
+    var visibleDealerValue = BlackjackScoreCalculator.Calculate(VisibleCards).Value;
+    var showPot = (ChipPhase is ChipPhase.AtDealerPot or ChipPhase.ReturningToWinners || (RevealInProgress && IsCompleted)) && TotalPot > 0;
+}
+
+<div class="bj-dealer-zone">
+    <div class="d-inline-flex align-items-center gap-2 mb-1">
+        <span class="fw-bold">Дилер</span>
+        @if (VisibleCards.Count > 0)
+        {
+            <span class="badge bg-dark">@visibleDealerValue</span>
+        }
+        @if (IsVisuallyCompleted && IsBlackjack)
+        {
+            <span class="badge bg-warning text-dark">БЛЭКДЖЕК</span>
+        }
+        @if (IsVisuallyCompleted && IsBusted)
+        {
+            <span class="badge bg-danger">ПЕРЕБОР</span>
+        }
+    </div>
+
+    <div class="bj-cards-fan justify-content-center">
+        @if (VisibleCards.Count == 0)
+        {
+            <span class="text-white-50 small fst-italic">Ожидание раздачи...</span>
+        }
+        else
+        {
+            for (int i = 0; i < VisibleCards.Count; i++)
+            {
+                var card = VisibleCards[i];
+                var isHoleFlip = i == 1 && !card.IsHidden && HadHiddenCard;
+                var isExtraDraw = i >= 2 && RevealInProgress;
+
+                <CardView @key="@($"dealer-{RoundId}-{i}-{card.IsHidden}")"
+                          Card="card"
+                          AnimateFlip="@isHoleFlip"
+                          AnimateDeal="@isExtraDraw" />
+            }
+        }
+    </div>
+
+    @if (showPot)
+    {
+        var potChips = TableViewHelper.DecomposeChips(TotalPot);
+        <div class="bj-dealer-pot @(ChipPhase == ChipPhase.ReturningToWinners ? "bj-pot-fadeout" : "bj-pot-appear")">
+            <ChipStack Chips="potChips" />
+            <span class="bj-chip-total">Банк: @TotalPot.ToString("0.##")$</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid? RoundId { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<CardDto> VisibleCards { get; set; } = Array.Empty<CardDto>();
+    [Parameter] public bool HadHiddenCard { get; set; }
+    [Parameter] public bool RevealInProgress { get; set; }
+    [Parameter] public bool IsCompleted { get; set; }
+    [Parameter] public bool IsVisuallyCompleted { get; set; }
+    [Parameter] public bool IsBlackjack { get; set; }
+    [Parameter] public bool IsBusted { get; set; }
+    [Parameter] public decimal TotalPot { get; set; }
+    [Parameter] public ChipPhase ChipPhase { get; set; }
+}

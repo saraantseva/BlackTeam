@@ -58,4 +58,5 @@ public sealed record TableStateDto(
     int ShoeCardsRemaining,
     int ShoeTotalCards,
     IReadOnlyList<SeatedPlayerDto> SeatedPlayers,
-    DateTime? PhaseDeadlineUtc = null);
+    DateTime? PhaseDeadlineUtc = null,
+    DateTime? ServerUtcNow = null);

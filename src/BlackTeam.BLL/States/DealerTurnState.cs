@@ -13,7 +13,7 @@ public sealed class DealerTurnState : RoundState
         {
             while (ShouldDealerHit(round))
             {
-                round.DealerCards.Add(draw());
+                round.AddDealerCard(draw());
             }
         }
 
@@ -25,7 +25,7 @@ public sealed class DealerTurnState : RoundState
         var value = round.DealerValue;
         if (value < 17) return true;
 
-        if (value == 17 && round.Configuration.DealerHitsSoft17 && round.DealerIsSoft)
+        if (value == 17 && round.Rules.DealerHitsSoft17 && round.DealerIsSoft)
         {
             return true;
         }

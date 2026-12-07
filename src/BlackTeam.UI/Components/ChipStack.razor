@@ -1,0 +1,12 @@
+﻿<div class="bj-chip-stack bj-chip-stack-sm @AnimationClass" style="@Style">
+    @foreach (var cssClass in Chips)
+    {
+        <div class="bj-chip-disc bj-chip-disc-sm @cssClass"></div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Chips { get; set; } = Array.Empty<string>();
+    [Parameter] public string? AnimationClass { get; set; }
+    [Parameter] public string? Style { get; set; }
+}

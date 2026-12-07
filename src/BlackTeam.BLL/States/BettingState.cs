@@ -7,9 +7,11 @@ public sealed class BettingState : RoundState
 {
     public override RoundStatus Status => RoundStatus.Betting;
 
+    public override RoundState Cancel(GameRound round) => new CancelledState();
+
     public override RoundState PlaceBet(GameRound round, Guid playerId, int seatIndex, decimal amount)
     {
-        if (amount < round.Configuration.MinBet || amount > round.Configuration.MaxBet)
+        if (!round.Rules.IsBetWithinLimits(amount))
             throw new ArgumentOutOfRangeException(nameof(amount), "Bet out of table limits.");
 
         if (round.Hands.Any(h => h.PlayerId == playerId))
@@ -22,11 +24,14 @@ public sealed class BettingState : RoundState
         return this;
     }
 
+    public override RoundState WithdrawPlayerBet(GameRound round, Guid playerId)
+    {
+        round.RemoveHandsForPlayer(playerId);
+        return this;
+    }
+
     public override RoundState CloseBetting(GameRound round)
     {
-        //if (round.PlayerCount < 2)
-        //    throw new InvalidOperationException("At least 2 players required to start the round.");
-
         if (!round.Hands.Any())
             throw new InvalidOperationException("No bets placed.");
 

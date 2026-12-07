@@ -15,6 +15,4 @@ public sealed class SignalRRealtimeNotifier(
     public Task BroadcastLobbyAsync(IReadOnlyList<LobbyTableDto> lobby, CancellationToken ct = default)
         => hubContext.Clients.All.LobbyUpdated(lobby);
 
-    public Task SendErrorAsync(string connectionId, string message, CancellationToken ct = default)
-        => hubContext.Clients.Client(connectionId).Error(message);
 }

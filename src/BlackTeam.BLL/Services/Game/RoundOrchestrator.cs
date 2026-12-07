@@ -5,27 +5,31 @@ using BlackTeam.BLL.Enums;
 using BlackTeam.BLL.Queries;
 using BlackTeam.BLL.Services.Session;
 using BlackTeam.Contracts.Dtos;
-using BlackTeam.DAL.Entities;
 using MediatR;
 
 namespace BlackTeam.BLL.Services.Game
 {
     public sealed class RoundOrchestrator(
         IClock clock,
+        ShoeService shoeService,
         SettlementService settlement,
         ITableStateBuilder stateBuilder,
-        IRealtimeNotifier notifier, 
+        IRealtimeNotifier notifier,
         ISender sender)
     {
         public async Task CompleteDealerTurnIfNeededAsync(
             TableSession session,
+            TableInfo? table,
             GameRound round,
-            Shoe shoe,
             CancellationToken ct = default)
         {
             if (round.Status == RoundStatus.DealerTurn)
             {
-                round.PlayDealer(shoe.Draw, clock.UtcNow);
+                Func<Card> draw = table is not null
+                    ? () => shoeService.DrawCard(session, table)
+                    : () => (session.CurrentShoe ?? throw new InvalidOperationException("Shoe not found.")).Draw();
+
+                round.PlayDealer(draw, clock.UtcNow);
                 round.Settle(clock.UtcNow);
                 await settlement.PayOutAsync(round, ct);
                 session.RecordCompletedRound(round);
@@ -33,7 +37,7 @@ namespace BlackTeam.BLL.Services.Game
         }
 
         public async Task<TableStateDto> BroadcastStateAsync(
-            GameTable table,
+            TableInfo table,
             GameRound? round,
             Shoe? shoe,
             CancellationToken ct = default)

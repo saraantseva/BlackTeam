@@ -1,11 +1,13 @@
 ﻿using BlackTeam.DAL.Entities;
 using BlackTeam.DAL.Persistence.Configurations;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BlackTeam.DAL.Persistence;
 
-internal sealed class BlackjackDbContext : DbContext
+internal sealed class BlackjackDbContext : DbContext, IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<GameTable> GameTables => Set<GameTable>();
     public DbSet<TableConfiguration> TableConfigurations => Set<TableConfiguration>();

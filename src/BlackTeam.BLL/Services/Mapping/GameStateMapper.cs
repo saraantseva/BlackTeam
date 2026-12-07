@@ -1,20 +1,23 @@
 ﻿using BlackTeam.BLL.Entities;
 using BlackTeam.BLL.Enums;
-using BlackTeam.Contracts;
+using BlackTeam.BLL.Options;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.Contracts.Statuses;
-using BlackTeam.DAL.Entities;
+using Microsoft.Extensions.Options;
 
 namespace BlackTeam.BLL.Services.Mapping;
 
-public sealed class GameStateMapper
+public sealed class GameStateMapper(IOptions<TableTimeoutOptions> timeouts)
 {
+    private readonly TableTimeoutOptions _timeouts = timeouts.Value;
+
     public TableStateDto Map(
-        GameTable table,
+        TableInfo table,
         GameRound? round,
         Shoe? shoe,
         IReadOnlyDictionary<Guid, string> playerUsernames,
-        IReadOnlyList<SeatedPlayerDto>? seatedPlayers = null)
+        IReadOnlyList<SeatedPlayerDto>? seatedPlayers = null,
+        DateTime? serverUtcNow = null)
     {
         var seated = seatedPlayers ?? Array.Empty<SeatedPlayerDto>();
 
@@ -23,10 +26,10 @@ public sealed class GameStateMapper
             return new TableStateDto(
                 TableId: table.Id,
                 TableName: table.Name,
-                MinBet: table.Configuration.MinBet,
-                MaxBet: table.Configuration.MaxBet,
-                DealerHitsSoft17: table.Configuration.DealerHitsSoft17,
-                AllowSurrender: table.Configuration.AllowSurrender,
+                MinBet: table.Rules.MinBet,
+                MaxBet: table.Rules.MaxBet,
+                DealerHitsSoft17: table.Rules.DealerHitsSoft17,
+                AllowSurrender: table.Rules.AllowSurrender,
                 RoundId: null,
                 RoundNumber: 0,
                 Status: RoundStatuses.Waiting,
@@ -39,7 +42,8 @@ public sealed class GameStateMapper
                 ShoeCardsRemaining: shoe?.CardsRemaining ?? 0,
                 ShoeTotalCards: shoe?.TotalCards ?? 0,
                 SeatedPlayers: seated,
-                PhaseDeadlineUtc: null);
+                PhaseDeadlineUtc: null,
+                ServerUtcNow: serverUtcNow);
         }
 
         var hideHoleCard = round.Status is RoundStatus.Dealing or RoundStatus.PlayerTurn;
@@ -70,18 +74,18 @@ public sealed class GameStateMapper
 
         DateTime? phaseDeadlineUtc = round.Status switch
         {
-            RoundStatus.Betting => round.PhaseStartedAt.Add(SessionTimeouts.BettingTimeout),
-            RoundStatus.PlayerTurn => round.PhaseStartedAt.Add(SessionTimeouts.PlayerTurnTimeout),
+            RoundStatus.Betting => round.PhaseStartedAt.Add(_timeouts.BettingTimeout),
+            RoundStatus.PlayerTurn => round.PhaseStartedAt.Add(_timeouts.PlayerTurnTimeout),
             _ => null
         };
 
         return new TableStateDto(
             TableId: table.Id,
             TableName: table.Name,
-            MinBet: round.Configuration.MinBet,
-            MaxBet: round.Configuration.MaxBet,
-            DealerHitsSoft17: round.Configuration.DealerHitsSoft17,
-            AllowSurrender: round.Configuration.AllowSurrender,
+            MinBet: round.Rules.MinBet,
+            MaxBet: round.Rules.MaxBet,
+            DealerHitsSoft17: round.Rules.DealerHitsSoft17,
+            AllowSurrender: round.Rules.AllowSurrender,
             RoundId: round.Id,
             RoundNumber: round.RoundNumber,
             Status: round.Status.ToString(),
@@ -94,7 +98,8 @@ public sealed class GameStateMapper
             ShoeCardsRemaining: shoe?.CardsRemaining ?? 0,
             ShoeTotalCards: shoe?.TotalCards ?? 0,
             SeatedPlayers: seated,
-            PhaseDeadlineUtc: phaseDeadlineUtc);
+            PhaseDeadlineUtc: phaseDeadlineUtc,
+            ServerUtcNow: serverUtcNow);
     }
 
     private static HandDto MapHand(
@@ -102,21 +107,6 @@ public sealed class GameStateMapper
         Hand hand,
         IReadOnlyDictionary<Guid, string> playerUsernames)
     {
-        var isActiveTurn = round.Status == RoundStatus.PlayerTurn && round.ActiveHandId == hand.Id;
-
-        var canSplit = isActiveTurn
-            && hand.CanSplit
-            && round.SplitCountFor(hand.PlayerId) < round.Configuration.MaxSplits;
-
-        var canDouble = isActiveTurn
-            && hand.CanDouble
-            && (hand.ParentHandId is null || round.Configuration.AllowDoubleAfterSplit);
-
-        var canSurrender = isActiveTurn
-            && round.Configuration.AllowSurrender
-            && hand.CardCount == 2
-            && !hand.WasActed;
-
         var cards = hand.Cards
             .Select(c => new CardDto(c.Suit.ToString(), c.Rank.ToString(), c.BaseValue, IsHidden: false))
             .ToList();
@@ -140,9 +130,9 @@ public sealed class GameStateMapper
             IsBlackjack: hand.IsBlackjack,
             IsBusted: hand.IsBusted,
             IsDoubled: hand.IsDoubled,
-            CanSplit: canSplit,
-            CanDouble: canDouble,
-            CanSurrender: canSurrender,
+            CanSplit: round.CanSplit(hand),
+            CanDouble: round.CanDouble(hand),
+            CanSurrender: round.CanSurrender(hand),
             Cards: cards,
             Bets: bets);
     }

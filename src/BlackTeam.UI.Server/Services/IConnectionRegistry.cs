@@ -1,4 +1,4 @@
-﻿namespace BlackTeam.BLL.Abstractions.Messaging;
+﻿namespace BlackTeam.UI.Server.Services;
 
 public sealed record ConnectionInfo(Guid PlayerId, Guid? TableId);
 

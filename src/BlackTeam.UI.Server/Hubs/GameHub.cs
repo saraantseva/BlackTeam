@@ -1,45 +1,38 @@
-﻿using BlackTeam.BLL.Abstractions.Messaging;
-using BlackTeam.BLL.Commands.AuthCommands;
-using BlackTeam.BLL.Commands.PlayerTurnCommands;
+﻿using BlackTeam.BLL.Commands.PlayerTurnCommands;
 using BlackTeam.BLL.Commands.TableCommands;
 using BlackTeam.BLL.Commands.TableRoundCommands;
 using BlackTeam.BLL.Queries;
 using BlackTeam.Contracts;
-using BlackTeam.Contracts.AuthRequests;
 using BlackTeam.Contracts.Dtos;
+using BlackTeam.Contracts.Requests;
 using BlackTeam.UI.Server.Services;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace BlackTeam.UI.Server.Hubs;
 
+[Authorize]
 public sealed class GameHub(
     IConnectionRegistry connections,
-    ISessionTokenService tokenService,
     ISender sender) : Hub<IGameClient>
 {
-    public Task<IReadOnlyList<PlayerProfileDto>> GetPlayers()
-        => sender.Send(new GetPlayersQuery());
+    private Guid CurrentPlayerId =>
+        Guid.TryParse(Context.UserIdentifier, out var playerId) && playerId != Guid.Empty
+            ? playerId
+            : throw new HubException("Player session is not authenticated.");
 
-    public Task<PlayerProfileDto> GetBalance(Guid playerId)
-        => sender.Send(new GetBalanceQuery(playerId));
+    public override async Task OnConnectedAsync()
+    {
+        connections.Register(Context.ConnectionId, CurrentPlayerId);
+        await base.OnConnectedAsync();
+    }
 
-    public Task<IReadOnlyList<LobbyTableDto>> GetLobby()
-        => sender.Send(new GetLobbyQuery());
-
-    public Task<TableStateDto> GetTableState(Guid tableId)
-        => sender.Send(new GetTableStateQuery(tableId));
-
-    public Task<IReadOnlyList<TableStateDto>> GetRoundHistory(Guid tableId, int take = 10)
-        => sender.Send(new GetRoundHistoryQuery(tableId, take));
-
-    public async Task<AuthResultDto> Register(RegisterRequest req)
+    public async Task<PlayerProfileDto> GetBalance()
     {
         try
         {
-            var profile = await sender.Send(new RegisterCommand(req.Username, req.Email, req.Password));
-            connections.Register(Context.ConnectionId, profile.Id);
-            return new AuthResultDto(profile, tokenService.CreateToken(profile.Id));
+            return await sender.Send(new GetBalanceQuery(CurrentPlayerId));
         }
         catch (Exception ex)
         {
@@ -47,13 +40,11 @@ public sealed class GameHub(
         }
     }
 
-    public async Task<AuthResultDto> Login(LoginRequest req)
+    public async Task<IReadOnlyList<LobbyTableDto>> GetLobby()
     {
         try
         {
-            var profile = await sender.Send(new LoginCommand(req.UsernameOrEmail, req.Password));
-            connections.Register(Context.ConnectionId, profile.Id);
-            return new AuthResultDto(profile, tokenService.CreateToken(profile.Id));
+            return await sender.Send(new GetLobbyQuery());
         }
         catch (Exception ex)
         {
@@ -61,16 +52,11 @@ public sealed class GameHub(
         }
     }
 
-    public async Task<PlayerProfileDto> Authenticate(string token)
+    public async Task<TableStateDto> GetTableState(Guid tableId)
     {
         try
         {
-            if (!tokenService.TryValidateToken(token, out var playerId))
-                throw new InvalidOperationException("Player session is not authenticated.");
-
-            var profile = await sender.Send(new AuthenticatePlayerQuery(playerId));
-            connections.Register(Context.ConnectionId, profile.Id);
-            return profile;
+            return await sender.Send(new GetTableStateQuery(tableId));
         }
         catch (Exception ex)
         {
@@ -78,40 +64,77 @@ public sealed class GameHub(
         }
     }
 
-    public Task ClearSession()
+    public async Task<IReadOnlyList<TableStateDto>> GetRoundHistory(Guid tableId, int take = 10)
     {
-        connections.Remove(Context.ConnectionId);
-        return Task.CompletedTask;
+        try
+        {
+            return await sender.Send(new GetRoundHistoryQuery(tableId, take));
+        }
+        catch (Exception ex)
+        {
+            throw new HubException(ex.Message);
+        }
     }
 
     public async Task<TableStateDto> JoinTable(JoinTableRequest req)
     {
+        var addedToTargetGroup = false;
+
         try
         {
-            var playerId = RequireAuthenticatedPlayer();
+            var playerId = CurrentPlayerId;
+            connections.Register(Context.ConnectionId, playerId);
+
+            var previousTableId = connections.Get(Context.ConnectionId)?.TableId;
+            if (previousTableId is { } prevId && prevId != req.TableId)
+            {
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubMethods.TableGroup(prevId));
+                connections.SetTable(Context.ConnectionId, null);
+
+                if (!connections.HasActiveConnectionForTable(playerId, prevId, Context.ConnectionId))
+                {
+                    await sender.Send(new LeaveTableCommand(prevId, playerId));
+                }
+            }
+
             connections.SetTable(Context.ConnectionId, req.TableId);
             await Groups.AddToGroupAsync(Context.ConnectionId, HubMethods.TableGroup(req.TableId));
+            addedToTargetGroup = true;
 
             return await sender.Send(new JoinTableCommand(req.TableId, playerId));
         }
         catch (Exception ex)
         {
-            connections.SetTable(Context.ConnectionId, null);
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubMethods.TableGroup(req.TableId));
-            await Clients.Caller.Error(ex.Message);
+            if (addedToTargetGroup)
+            {
+                connections.SetTable(Context.ConnectionId, null);
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubMethods.TableGroup(req.TableId));
+            }
+
             throw new HubException(ex.Message);
         }
     }
 
-    public async Task LeaveTable(JoinTableRequest req)
+    public async Task<PlayerProfileDto?> LeaveTable(JoinTableRequest req)
     {
-        await ExecuteSafeAsync(async () =>
+        try
         {
             var playerId = RequireTableSession(req.TableId);
-            await sender.Send(new LeaveTableCommand(req.TableId, playerId));
-            connections.SetTable(Context.ConnectionId, null);
+
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubMethods.TableGroup(req.TableId));
-        });
+            connections.SetTable(Context.ConnectionId, null);
+
+            if (!connections.HasActiveConnectionForTable(playerId, req.TableId, Context.ConnectionId))
+            {
+                await sender.Send(new LeaveTableCommand(req.TableId, playerId));
+            }
+
+            return await sender.Send(new GetBalanceQuery(playerId));
+        }
+        catch (Exception ex)
+        {
+            throw new HubException(ex.Message);
+        }
     }
 
     public Task StartRound(StartRoundRequest req)
@@ -187,28 +210,18 @@ public sealed class GameHub(
         await base.OnDisconnectedAsync(exception);
     }
 
-    private Guid RequireAuthenticatedPlayer()
-    {
-        var info = connections.Get(Context.ConnectionId);
-        if (info is null || info.PlayerId == Guid.Empty)
-            throw new InvalidOperationException("Player session is not authenticated.");
-
-        return info.PlayerId;
-    }
-
     private Guid RequireTableSession(Guid tableId)
     {
+        var playerId = CurrentPlayerId;
         var info = connections.Get(Context.ConnectionId);
-        if (info is null || info.PlayerId == Guid.Empty)
-            throw new InvalidOperationException("Player session is not authenticated.");
 
-        if (info.TableId != tableId)
+        if (info is null || info.TableId != tableId)
             throw new InvalidOperationException("Player is not seated at this table.");
 
-        return info.PlayerId;
+        return playerId;
     }
 
-    private async Task ExecuteSafeAsync(Func<Task> action)
+    private static async Task ExecuteSafeAsync(Func<Task> action)
     {
         try
         {
@@ -216,7 +229,7 @@ public sealed class GameHub(
         }
         catch (Exception ex)
         {
-            await Clients.Caller.Error(ex.Message);
+            throw new HubException(ex.Message);
         }
     }
 }

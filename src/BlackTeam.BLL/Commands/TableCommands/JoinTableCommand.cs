@@ -1,5 +1,6 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
 using BlackTeam.BLL.Services.Game;
+using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.Contracts.Dtos;
 using BlackTeam.DAL.Abstractions;
 using MediatR;
@@ -18,25 +19,29 @@ public sealed class JoinTableCommandHandler(
 {
     public async Task<TableStateDto> Handle(JoinTableCommand command, CancellationToken ct = default)
     {
-        var table = await uow.Tables.GetWithConfigurationAsync(command.TableId, ct)
+        var table = (await uow.Tables.GetWithConfigurationAsync(command.TableId, ct))?.ToDomain()
             ?? throw new InvalidOperationException("Table not found.");
 
-        if (!table.IsActive)
-            throw new InvalidOperationException("Table is not active.");
+        table.EnsureActive();
 
-        var player = await uow.Players.GetByIdAsync(command.PlayerId, asNoTracking: true, ct)
+        var player = await uow.Players.GetReadOnlyByIdAsync(command.PlayerId, ct)
             ?? throw new InvalidOperationException("Player not found.");
 
         if (!player.IsActive)
             throw new InvalidOperationException("Player is not active.");
 
-        var session = tableManager.Join(command.TableId, command.PlayerId);
-        var shoe = shoeService.GetOrCreateShoe(session, table);
-
-        var state = await orchestrator.BroadcastStateAsync(table, session.CurrentRound, shoe, ct);
-
-        await orchestrator.BroadcastLobbyAsync(ct);
-
-        return state;
+        var joinResult = tableManager.JoinWithResult(command.TableId, command.PlayerId);
+        try
+        {
+            var shoe = shoeService.GetOrCreateShoe(joinResult.Session, table);
+            var state = await orchestrator.BroadcastStateAsync(table, joinResult.Session.CurrentRound, shoe, ct);
+            await orchestrator.BroadcastLobbyAsync(ct);
+            return state;
+        }
+        catch
+        {
+            tableManager.RollbackJoin(command.TableId, command.PlayerId, joinResult);
+            throw;
+        }
     }
 }

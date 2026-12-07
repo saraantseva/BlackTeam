@@ -1,8 +1,15 @@
 ﻿using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Entities;
+using BlackTeam.BLL.Enums;
 using BlackTeam.BLL.Services.Session;
 
 namespace BlackTeam.BLL.Services.Game;
+
+public sealed record JoinSeatResult(
+    TableSession Session,
+    bool AddedNewSeat,
+    SeatStatus PreviousStatus,
+    DateTime? PreviousDisconnectedAt);
 
 public sealed class TableManager(ITableSessionStore sessionStore)
 {
@@ -15,13 +22,22 @@ public sealed class TableManager(ITableSessionStore sessionStore)
         => sessionStore.Get(tableId)?.GetLobbySummary() ?? new LobbySessionSummary(0, null);
 
     public TableSession Join(Guid tableId, Guid playerId)
+        => JoinWithResult(tableId, playerId).Session;
+
+    public JoinSeatResult JoinWithResult(Guid tableId, Guid playerId)
     {
         var session = sessionStore.GetOrCreate(tableId);
+        var addedNew = false;
+        var prevStatus = SeatStatus.Active;
+        DateTime? prevDisconnectedAt = null;
+
         session.MutateSeats(seats =>
         {
             var existing = seats.FirstOrDefault(s => s.PlayerId == playerId);
             if (existing is not null)
             {
+                prevStatus = existing.Status;
+                prevDisconnectedAt = existing.DisconnectedAt;
                 existing.MarkActive();
                 return;
             }
@@ -32,9 +48,39 @@ public sealed class TableManager(ITableSessionStore sessionStore)
                 throw new InvalidOperationException("Table is full.");
 
             seats.Add(new TableSeat(tableId, playerId, freeIndex));
+            addedNew = true;
         });
 
-        return session;
+        return new JoinSeatResult(session, addedNew, prevStatus, prevDisconnectedAt);
+    }
+
+    public void RollbackJoin(Guid tableId, Guid playerId, JoinSeatResult joinResult)
+    {
+        var session = sessionStore.Get(tableId);
+        if (session is null)
+            return;
+
+        var shouldRemoveSession = false;
+        session.MutateSeats(seats =>
+        {
+            var seat = seats.FirstOrDefault(s => s.PlayerId == playerId);
+            if (seat is null)
+                return;
+
+            if (joinResult.AddedNewSeat)
+            {
+                seats.Remove(seat);
+                if (seats.Count == 0 && session.CurrentRound is null)
+                    shouldRemoveSession = true;
+            }
+            else if (joinResult.PreviousStatus == SeatStatus.Disconnected)
+            {
+                seat.MarkDisconnected(joinResult.PreviousDisconnectedAt ?? DateTime.UtcNow);
+            }
+        });
+
+        if (shouldRemoveSession)
+            sessionStore.Remove(tableId);
     }
 
     public bool MarkDisconnected(Guid tableId, Guid playerId, DateTime utcNow)
@@ -52,23 +98,5 @@ public sealed class TableManager(ITableSessionStore sessionStore)
         });
 
         return marked;
-    }
-
-    public (bool Removed, IReadOnlyList<TableSeat> RemainingSeats) Leave(Guid tableId, Guid playerId)
-    {
-        var session = sessionStore.Get(tableId);
-        if (session is null)
-            return (false, []);
-
-        var removed = false;
-        session.MutateSeats(seats =>
-        {
-            var seat = seats.FirstOrDefault(s => s.PlayerId == playerId);
-            if (seat is null) return;
-            seats.Remove(seat);
-            removed = true;
-        });
-
-        return (removed, session.GetSeatsSnapshot());
     }
 }

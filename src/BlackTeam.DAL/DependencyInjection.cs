@@ -1,9 +1,9 @@
 ﻿using BlackTeam.DAL.Abstractions;
 using BlackTeam.DAL.Abstractions.Services;
 using BlackTeam.DAL.Persistence;
-using BlackTeam.DAL.Persistence.Seed;
 using BlackTeam.DAL.Repositories;
 using BlackTeam.DAL.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +34,9 @@ public static class DependencyInjection
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BlackjackDbContext>();
         await db.Database.MigrateAsync(ct);
-        await DatabaseSeeder.SeedAsync(db, ct);
     }
+
+    public static IDataProtectionBuilder PersistKeysToBlackjackDatabase(
+        this IDataProtectionBuilder builder)
+        => builder.PersistKeysToDbContext<BlackjackDbContext>();
 }
