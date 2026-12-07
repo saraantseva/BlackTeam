@@ -836,15 +836,42 @@ div.bj-control-panel .form-control {
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 18px;
     }
 
-    .bj-dealer-zone, .bj-shoe-box, .bj-seat-slot, .bj-table-banner {
+    .bj-dealer-zone, .bj-shoe-box, .bj-table-banner {
         position: static;
         transform: none;
         width: 100%;
         max-width: 100%;
         margin: 0 auto;
+    }
+
+    .bj-seat-slot {
+        position: relative;
+        left: auto !important;
+        top: auto !important;
+        transform: none;
+        width: 100%;
+        max-width: 100%;
+        margin: 0 auto;
+        order: 4;
+    }
+
+    .bj-shoe-box {
+        order: 1;
+    }
+
+    .bj-dealer-zone {
+        order: 2;
+    }
+
+    .bj-table-banner {
+        order: 3;
+    }
+
+    .bj-seat-slot:has(.bj-seat-me) {
+        order: 5;
     }
 }
 

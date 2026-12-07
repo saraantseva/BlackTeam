@@ -6,7 +6,7 @@
 DAL/
 ├── Abstractions/
 │   ├── Services/
-│   │   ├── IRandomProvider.cs                   # Генератор для перетасовки колод
+│   │   ├── IRandomProvider.cs                   # генератор для перетасовки колод
 │   │   └── ITableLockService.cs                 # низкоуровневый захват/освобождение лока
 │   ├── IGameTableRepository.cs                  
 │   ├── IPlayerRepository.cs                     
@@ -113,8 +113,8 @@ BLL/
 │   │   ├── PlayerWalletService.cs               # списание ставок и начисление выплат в БД
 │   │   ├── RoundOrchestrator.cs                 # доигрывание дилера, выплаты, запись в историю
 │   │   ├── SettlementService.cs                 # начисляет итоговые выплаты победителям 
-│   │   ├── ShoeService.cs                       # возвращает текущий шуз стола или создаёт/
-│   │   │                                          перетасовывает новый при 75% выработки
+│   │   ├── ShoeService.cs                       # возвращает текущий шуз стола или создаёт новый/
+│   │   │                                          перетасовывает при 75% выработки
 │   │   ├── TableBroadcaster.cs                  # : ITableBroadcaster, рассылка стола и лобби
 │   │   ├── TableManager.cs                      # посадка, высадка и откат входа игроков,
 │   │   │                                          перевод в Disconnected, снимки мест
