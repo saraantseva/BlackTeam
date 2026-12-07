@@ -21,7 +21,6 @@ builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 builder.Services.AddSingleton<IConnectionRegistry, InMemoryConnectionRegistry>();
 
 builder.Services.AddHostedService<RoundSessionMonitorService>();
-builder.Services.AddDataProtection();
 builder.Services.AddSingleton<ISessionTokenService, DataProtectionSessionTokenService>();
 builder.Services.Configure<TableTimeoutOptions>(
     builder.Configuration.GetSection(TableTimeoutOptions.SectionName));

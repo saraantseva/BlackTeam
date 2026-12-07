@@ -66,11 +66,6 @@ public sealed class GameClientService(
                 _store.SetLobby(lobby);
             });
 
-            _hub.On<string>(HubMethods.Error, message =>
-            {
-                _store.SetError(message);
-            });
-
             _hub.Reconnected += async _ =>
             {
                 if (string.IsNullOrWhiteSpace(_authToken))

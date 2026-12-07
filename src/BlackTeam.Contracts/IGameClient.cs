@@ -6,5 +6,4 @@ public interface IGameClient
 {
     Task TableStateUpdated(TableStateDto state);
     Task LobbyUpdated(IReadOnlyList<LobbyTableDto> lobby);
-    Task Error(string message);
 }

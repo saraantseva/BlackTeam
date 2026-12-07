@@ -17,7 +17,7 @@ public sealed class StartRoundCommandHandler(
     ITableSessionStore sessionStore,
     TableManager tableManager,
     ShoeService shoeService,
-    RoundOrchestrator orchestrator) : IRequestHandler<StartRoundCommand, Guid>
+    ITableBroadcaster broadcaster) : IRequestHandler<StartRoundCommand, Guid>
 {
     public async Task<Guid> Handle(StartRoundCommand command, CancellationToken ct = default)
     {
@@ -46,8 +46,8 @@ public sealed class StartRoundCommandHandler(
         round.Start(clock.UtcNow);
         session.CurrentRound = round;
 
-        await orchestrator.BroadcastStateAsync(table, round, shoe, ct);
-        await orchestrator.BroadcastLobbyAsync(ct);
+        await broadcaster.BroadcastStateAsync(table, round, shoe, ct);
+        await broadcaster.BroadcastLobbyAsync(ct);
         return round.Id;
     }
 }

@@ -2,7 +2,7 @@
 
 namespace BlackTeam.DAL.Services;
 
-internal sealed class InMemoryLockService : IDistributedLockService
+internal sealed class InMemoryLockService : ITableLockService
 {
     private sealed class LockEntry
     {

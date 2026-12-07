@@ -16,7 +16,7 @@ public sealed class DisconnectFromTableCommandHandler(
     ITableSessionStore sessionStore,
     TableManager tableManager,
     IClock clock,
-    RoundOrchestrator orchestrator) : IRequestHandler<DisconnectFromTableCommand>
+    ITableBroadcaster broadcaster) : IRequestHandler<DisconnectFromTableCommand>
 {
     public async Task Handle(DisconnectFromTableCommand command, CancellationToken ct = default)
     {
@@ -28,7 +28,7 @@ public sealed class DisconnectFromTableCommandHandler(
 
         if (table is not null && session is not null)
         {
-            await orchestrator.BroadcastStateAsync(table, session.CurrentRound, session.CurrentShoe, ct);
+            await broadcaster.BroadcastStateAsync(table, session.CurrentRound, session.CurrentShoe, ct);
         }
     }
 }

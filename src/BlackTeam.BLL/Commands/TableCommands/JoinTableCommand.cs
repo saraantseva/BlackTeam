@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
+using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Services.Game;
 using BlackTeam.BLL.Services.Mapping;
 using BlackTeam.Contracts.Dtos;
@@ -15,7 +16,7 @@ public sealed class JoinTableCommandHandler(
     IUnitOfWork uow,
     TableManager tableManager,
     ShoeService shoeService,
-    RoundOrchestrator orchestrator) : IRequestHandler<JoinTableCommand, TableStateDto>
+    ITableBroadcaster broadcaster) : IRequestHandler<JoinTableCommand, TableStateDto>
 {
     public async Task<TableStateDto> Handle(JoinTableCommand command, CancellationToken ct = default)
     {
@@ -34,8 +35,8 @@ public sealed class JoinTableCommandHandler(
         try
         {
             var shoe = shoeService.GetOrCreateShoe(joinResult.Session, table);
-            var state = await orchestrator.BroadcastStateAsync(table, joinResult.Session.CurrentRound, shoe, ct);
-            await orchestrator.BroadcastLobbyAsync(ct);
+            var state = await broadcaster.BroadcastStateAsync(table, joinResult.Session.CurrentRound, shoe, ct);
+            await broadcaster.BroadcastLobbyAsync(ct);
             return state;
         }
         catch

@@ -1,5 +1,4 @@
-﻿using BlackTeam.BLL.Abstractions.Commands;
-using BlackTeam.BLL.Abstractions.Services;
+﻿using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Behaviors;
 using BlackTeam.BLL.Options;
 using BlackTeam.BLL.Services;
@@ -27,23 +26,23 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<GameStateMapper>();
 
         services.AddScoped<RoundLockService>();
+        services.AddScoped<ILobbyBuilder, LobbyBuilder>();
+        services.AddScoped<ITableBroadcaster, TableBroadcaster>();
         services.AddScoped<ITableTransactionExecutor, TableTransactionExecutor>();
+        services.AddScoped<ITableRoundRunner, TableRoundRunner>();
         services.AddScoped<ShoeService>();
         services.AddScoped<PlayerWalletService>();
         services.AddScoped<SettlementService>();
         services.AddScoped<TableManager>();
-        services.AddScoped<TableLifecycleService>();
+        services.AddScoped<TablePresenceService>();
+        services.AddScoped<TableTimeoutService>();
         services.AddScoped<RoundOrchestrator>();
         services.AddScoped<ITableStateBuilder, TableStateBuilder>();
-
-        services.AddScoped<TableExecutionContext>();
-        services.AddScoped<ITableExecutionContext>(sp => sp.GetRequiredService<TableExecutionContext>());
 
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
             cfg.AddOpenBehavior(typeof(TableLockBehavior<,>));
-            cfg.AddOpenBehavior(typeof(TableRoundTransactionBehavior<,>));
         });
 
         return services;

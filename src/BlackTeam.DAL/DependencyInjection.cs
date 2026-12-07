@@ -23,7 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IGameTableRepository, GameTableRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddSingleton<IDistributedLockService, InMemoryLockService>();
+        services.AddSingleton<ITableLockService, InMemoryLockService>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
 
         return services;

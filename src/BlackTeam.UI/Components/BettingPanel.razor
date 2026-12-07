@@ -20,9 +20,10 @@
             {
                 <span class="text-label small">Ставка (@State.MinBet.ToString("0.##")–@State.MaxBet.ToString("0.##") $):</span>
                 <input type="number" class="form-control form-control-sm" style="width:105px"
-                       min="@State.MinBet" max="@State.MaxBet"
-                       value="@BetAmount"
-                       @onchange="HandleBetInputChangedAsync" />
+                       min="@State.MinBet.ToString("0.##", CultureInfo.InvariantCulture)"
+                       max="@State.MaxBet.ToString("0.##", CultureInfo.InvariantCulture)"
+                       @bind:get="BetAmount"
+                       @bind:set="OnBetChangedAsync" />
 
                 <div class="btn-group btn-group-sm">
                     <button class="btn btn-outline-secondary" disabled="@Busy" @onclick="() => SetQuickBetAsync(State.MinBet)">Min</button>
@@ -68,16 +69,8 @@
     [Parameter] public EventCallback OnStartRound { get; set; }
     [Parameter] public EventCallback OnPlaceBet { get; set; }
 
-    private Task HandleBetInputChangedAsync(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ||
-            decimal.TryParse(e.Value?.ToString(), NumberStyles.Number, CultureInfo.CurrentCulture, out value))
-        {
-            return BetAmountChanged.InvokeAsync(value);
-        }
-
-        return Task.CompletedTask;
-    }
+    private Task OnBetChangedAsync(decimal value)
+        => BetAmountChanged.InvokeAsync(value);
 
     private Task SetQuickBetAsync(decimal amount)
         => BetAmountChanged.InvokeAsync(Math.Clamp(amount, State.MinBet, State.MaxBet));

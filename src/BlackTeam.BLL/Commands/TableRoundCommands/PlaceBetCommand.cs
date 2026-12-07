@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
+using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Enums;
 using BlackTeam.BLL.Services.Game;
 using MediatR;
@@ -9,40 +10,41 @@ public sealed record PlaceBetCommand(
     Guid TableId,
     Guid RoundId,
     Guid PlayerId,
-    decimal Amount) : ITableRoundCommand;
+    decimal Amount) : IRequest;
 
 public sealed class PlaceBetCommandHandler(
-    PlayerWalletService walletService,
-    ITableExecutionContext tec) : IRequestHandler<PlaceBetCommand>
+    ITableRoundRunner roundRunner,
+    PlayerWalletService walletService) : IRequestHandler<PlaceBetCommand>
 {
-    public async Task Handle(PlaceBetCommand command, CancellationToken ct = default)
-    {
-        var seats = tec.Session.GetSeatsSnapshot();
-        var seat = seats.FirstOrDefault(s => s.PlayerId == command.PlayerId)
-            ?? throw new InvalidOperationException("Player is not seated at this table.");
-
-        tec.Round.PlaceBet(command.PlayerId, seat.SeatIndex, command.Amount, tec.UtcNow);
-        await walletService.DeductBetAsync(command.PlayerId, command.Amount, ct);
-
-        if (seat.Status == SeatStatus.Disconnected)
+    public Task Handle(PlaceBetCommand command, CancellationToken ct = default)
+        => roundRunner.ExecuteRoundActionAsync(command.TableId, command.RoundId, async (ctx, token) =>
         {
-            tec.Session.MarkSeatActive(command.PlayerId);
-            seats = tec.Session.GetSeatsSnapshot();
-        }
+            var seats = ctx.Session.GetSeatsSnapshot();
+            var seat = seats.FirstOrDefault(s => s.PlayerId == command.PlayerId)
+                ?? throw new InvalidOperationException("Player is not seated at this table.");
 
-        var activePlayerIds = seats
-            .Where(s => s.Status == SeatStatus.Active)
-            .Select(s => s.PlayerId)
-            .ToHashSet();
+            ctx.Round.PlaceBet(command.PlayerId, seat.SeatIndex, command.Amount, ctx.UtcNow);
+            await walletService.DeductBetAsync(command.PlayerId, command.Amount, token);
 
-        var betPlayerIds = tec.Round.Hands
-            .Select(h => h.PlayerId)
-            .ToHashSet();
+            if (seat.Status == SeatStatus.Disconnected)
+            {
+                ctx.Session.MarkSeatActive(command.PlayerId);
+                seats = ctx.Session.GetSeatsSnapshot();
+            }
 
-        if (activePlayerIds.Count >= 2 && activePlayerIds.All(betPlayerIds.Contains))
-        {
-            tec.Round.CloseBetting(tec.UtcNow);
-            tec.Round.DealInitialCards(tec.DrawCard, tec.UtcNow);
-        }
-    }
+            var activePlayerIds = seats
+                .Where(s => s.Status == SeatStatus.Active)
+                .Select(s => s.PlayerId)
+                .ToHashSet();
+
+            var betPlayerIds = ctx.Round.Hands
+                .Select(h => h.PlayerId)
+                .ToHashSet();
+
+            if (activePlayerIds.Count >= 2 && activePlayerIds.All(betPlayerIds.Contains))
+            {
+                ctx.Round.CloseBetting(ctx.UtcNow);
+                ctx.Round.DealInitialCards(ctx.DrawCard, ctx.UtcNow);
+            }
+        }, ct);
 }

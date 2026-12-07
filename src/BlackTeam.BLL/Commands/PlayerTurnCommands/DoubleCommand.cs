@@ -1,4 +1,5 @@
 ﻿using BlackTeam.BLL.Abstractions.Commands;
+using BlackTeam.BLL.Abstractions.Services;
 using BlackTeam.BLL.Enums;
 using BlackTeam.BLL.Services.Game;
 using MediatR;
@@ -9,17 +10,18 @@ public sealed record DoubleCommand(
     Guid TableId,
     Guid RoundId,
     Guid PlayerId,
-    Guid HandId) : IPlayerTurnCommand;
+    Guid HandId) : IRequest;
 
 public sealed class DoubleCommandHandler(
-    PlayerWalletService walletService,
-    ITableExecutionContext tec) : IRequestHandler<DoubleCommand>
+    ITableRoundRunner roundRunner,
+    PlayerWalletService walletService) : IRequestHandler<DoubleCommand>
 {
-    public async Task Handle(DoubleCommand c, CancellationToken ct = default)
-    {
-        var mainBet = tec.Round.ActiveHand!.Bets.First(b => b.Type == BetType.Main);
+    public Task Handle(DoubleCommand c, CancellationToken ct = default)
+        => roundRunner.ExecutePlayerTurnAsync(c.TableId, c.RoundId, c.PlayerId, c.HandId, async (ctx, token) =>
+        {
+            var mainBet = ctx.Round.ActiveHand!.Bets.First(b => b.Type == BetType.Main);
 
-        tec.Round.Double(tec.DrawCard, tec.UtcNow);
-        await walletService.DeductBetAsync(c.PlayerId, mainBet.Amount, ct);
-    }
+            ctx.Round.Double(ctx.DrawCard, ctx.UtcNow);
+            await walletService.DeductBetAsync(c.PlayerId, mainBet.Amount, token);
+        }, ct);
 }

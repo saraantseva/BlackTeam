@@ -7,13 +7,4 @@ namespace BlackTeam.BLL.Abstractions.Commands
         Guid TableId { get; }
     }
 
-    public interface ITableRoundCommand : ITableCommand, IRequest
-    {
-        Guid RoundId { get; }
-    }
-    public interface IPlayerTurnCommand : ITableRoundCommand
-    {
-        Guid PlayerId { get; }
-        Guid HandId { get; }
-    }
 }

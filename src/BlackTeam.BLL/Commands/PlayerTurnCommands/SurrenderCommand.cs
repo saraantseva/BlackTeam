@@ -5,17 +5,18 @@ using MediatR;
 namespace BlackTeam.BLL.Commands.PlayerTurnCommands;
 
 public sealed record SurrenderCommand(
-    Guid TableId, 
-    Guid RoundId, 
-    Guid PlayerId, 
-    Guid HandId) : IPlayerTurnCommand;
+    Guid TableId,
+    Guid RoundId,
+    Guid PlayerId,
+    Guid HandId) : IRequest;
 
 public sealed class SurrenderCommandHandler(
-    ITableExecutionContext tec) : IRequestHandler<SurrenderCommand>
+    ITableRoundRunner roundRunner) : IRequestHandler<SurrenderCommand>
 {
     public Task Handle(SurrenderCommand c, CancellationToken ct = default)
-    {
-        tec.Round.Surrender(tec.UtcNow);
-        return Task.CompletedTask;
-    }
+        => roundRunner.ExecutePlayerTurnAsync(c.TableId, c.RoundId, c.PlayerId, c.HandId, (ctx, _) =>
+        {
+            ctx.Round.Surrender(ctx.UtcNow);
+            return Task.CompletedTask;
+        }, ct);
 }

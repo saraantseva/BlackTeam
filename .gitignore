@@ -46,6 +46,7 @@ Desktop.ini
 *.txt
 *.xml
 *.md
+!readmik.md
 Migrations/
 /src/BlackTeam.UI.Server/appsettings.json
 /src/BlackTeam.UI.Server/appsettings.Development.json

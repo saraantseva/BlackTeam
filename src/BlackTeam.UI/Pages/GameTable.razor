@@ -242,6 +242,11 @@ else
 
         if (current.Status is RoundStatuses.Waiting or RoundStatuses.Betting or RoundStatuses.Cancelled)
         {
+            if (prevStatus != RoundStatuses.Betting && current.Status == RoundStatuses.Betting)
+            {
+                _betAmount = current.MinBet;
+            }
+
             _dealerRevealCts?.Cancel();
             _dealerRevealInProgress = false;
             _dealerHadHiddenCard = false;

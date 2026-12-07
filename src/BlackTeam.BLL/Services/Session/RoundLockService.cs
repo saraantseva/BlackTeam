@@ -4,10 +4,10 @@ namespace BlackTeam.BLL.Services.Session;
 
 public sealed class RoundLockService
 {
-    private readonly IDistributedLockService _lockService;
+    private readonly ITableLockService _lockService;
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
-    public RoundLockService(IDistributedLockService lockService)
+    public RoundLockService(ITableLockService lockService)
     {
         _lockService = lockService;
     }
@@ -24,11 +24,11 @@ public sealed class RoundLockService
 
     private sealed class LockReleaser : IAsyncDisposable
     {
-        private readonly IDistributedLockService _lockService;
+        private readonly ITableLockService _lockService;
         private readonly string _key;
         private bool _released;
 
-        public LockReleaser(IDistributedLockService lockService, string key)
+        public LockReleaser(ITableLockService lockService, string key)
         {
             _lockService = lockService;
             _key = key;
